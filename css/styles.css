@@ -1,17 +1,24 @@
-/* ===== Colores y medidas (aquí se cambia el estilo más adelante) ===== */
+/* ===== Paleta acogedora: blanco, lilas, morados y degradados suaves ===== */
 :root {
-  --color-principal: #0f766e;
-  --color-secundario: #065f54;
-  --color-azul: #1d4ed8;
-  --color-azul-oscuro: #1e40af;
-  --color-rojo: #dc2626;
-  --color-rojo-oscuro: #b91c1c;
-  --color-fondo: #f3f4f6;
+  --color-principal: #7c3aed;
+  --color-principal-oscuro: #6d28d9;
+  --color-lila-claro: #f5f3ff;
+  --color-lila-borde: #e9d5ff;
+  --color-degradado-saldo: linear-gradient(135deg, #6d28d9 0%, #8b5cf6 58%, #a78bfa 100%);
+  --color-degradado-fondo: linear-gradient(180deg, #faf8ff 0%, #ffffff 42%, #f8f5ff 100%);
+  --color-azul: #2563eb;
+  --color-azul-oscuro: #1d4ed8;
+  --color-rojo: #e11d48;
+  --color-rojo-oscuro: #be123c;
+  --color-verde: #15803d;
+  --color-verde-vivo: #16a34a;
   --color-tarjeta: #ffffff;
-  --color-texto: #111827;
-  --color-texto-suave: #6b7280;
-  --color-borde: #e5e7eb;
-  --alto-barra: 64px;
+  --color-texto: #1e1b4b;
+  --color-texto-suave: #6b6488;
+  --color-borde: #ede9fe;
+  --sombra-suave: 0 8px 24px rgba(109, 40, 217, 0.08);
+  --sombra-tarjeta-saldo: 0 12px 28px rgba(109, 40, 217, 0.22);
+  --alto-barra: 66px;
 }
 
 * {
@@ -23,9 +30,15 @@
 html, body {
   height: 100%;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  background: var(--color-fondo);
+  background: var(--color-degradado-fondo);
   color: var(--color-texto);
   overscroll-behavior: none;
+}
+
+.svg-icon {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
 }
 
 /* ===== Estructura general ===== */
@@ -33,6 +46,13 @@ html, body {
   display: flex;
   flex-direction: column;
   height: 100dvh;
+  background: var(--color-degradado-fondo);
+  transition: filter 0.2s ease, opacity 0.2s ease;
+}
+
+.app.enfocando-modal {
+  filter: blur(3px) brightness(0.62);
+  pointer-events: none;
 }
 
 .visor {
@@ -44,7 +64,7 @@ html, body {
   display: flex;
   height: 100%;
   width: 100%;
-  transition: transform 0.3s ease;
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
   transform: translateX(-100%);
 }
 
@@ -54,30 +74,68 @@ html, body {
   overflow-y: auto;
 }
 
-/* ===== Encabezado y contenido ===== */
+/* ===== Encabezado y saludo personalizado ===== */
 .encabezado {
-  padding: 20px 16px 8px;
+  padding: 20px 18px 8px;
   padding-top: calc(20px + env(safe-area-inset-top));
 }
 
-.encabezado-con-accion {
+.saludo-inicio {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
 }
 
+.saludo-suave {
+  font-size: 0.92rem;
+  color: var(--color-texto-suave);
+  font-weight: 500;
+}
+
+.nombre-yasna {
+  font-size: 1.7rem;
+  font-weight: 800;
+  color: var(--color-texto);
+  letter-spacing: -0.02em;
+}
+
+.insignia-lila {
+  background: var(--color-lila-claro);
+  color: var(--color-principal-oscuro);
+  border: 1px solid var(--color-lila-borde);
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.encabezado-con-accion {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.subtitulo-superior {
+  font-size: 0.82rem;
+  color: var(--color-texto-suave);
+  font-weight: 500;
+}
+
 .encabezado h1 {
-  font-size: 1.5rem;
+  font-size: 1.55rem;
+  font-weight: 800;
+  color: var(--color-texto);
 }
 
 .btn-accion-header {
-  background: var(--color-tarjeta);
-  color: var(--color-principal);
-  border: 1px solid var(--color-borde);
-  border-radius: 10px;
-  padding: 6px 12px;
-  font-size: 0.9rem;
+  background: var(--color-lila-claro);
+  color: var(--color-principal-oscuro);
+  border: 1px solid var(--color-lila-borde);
+  border-radius: 12px;
+  padding: 7px 14px;
+  font-size: 0.88rem;
   font-weight: 700;
   cursor: pointer;
 }
@@ -89,29 +147,26 @@ html, body {
 }
 
 .contenido {
-  padding: 8px 16px 28px;
-}
-
-.contenido h2 {
-  margin: 18px 0 8px;
-  font-size: 1.05rem;
+  padding: 10px 18px 28px;
 }
 
 .aviso {
   color: var(--color-texto-suave);
   padding: 24px 0;
+  text-align: center;
 }
 
-/* ===== Tarjeta de saldo y ojo ===== */
+/* ===== Tarjeta de saldo con degradado morado/lila ===== */
 .tarjeta-saldo {
-  background: var(--color-principal);
+  background: var(--color-degradado-saldo);
   color: #ffffff;
-  border-radius: 16px;
-  padding: 20px;
+  border-radius: 22px;
+  padding: 22px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
   margin-bottom: 14px;
+  box-shadow: var(--sombra-tarjeta-saldo);
 }
 
 .fila-saldo-top {
@@ -122,18 +177,18 @@ html, body {
 }
 
 .tarjeta-saldo .etiqueta {
-  opacity: 0.9;
+  color: rgba(255, 255, 255, 0.92);
   font-size: 0.92rem;
+  font-weight: 600;
 }
 
 .btn-ojo {
-  background: rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.2);
   color: #ffffff;
-  border: none;
+  border: 1px solid rgba(255, 255, 255, 0.28);
   border-radius: 999px;
-  width: 34px;
-  height: 34px;
-  font-size: 1rem;
+  width: 36px;
+  height: 36px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -141,62 +196,98 @@ html, body {
 }
 
 .tarjeta-saldo .saldo {
-  font-size: 2.2rem;
-  font-weight: 700;
+  font-size: 2.25rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
 }
 
 .sub-resumen {
-  margin-top: 4px;
+  margin-top: 2px;
   font-size: 0.85rem;
-  opacity: 0.92;
+  color: rgba(255, 255, 255, 0.92);
 }
 
-/* ===== Botones grandes Nuevo pedido y Gasto ===== */
+/* ===== Botones grandes Nuevo pedido (azul) y Gasto (rojo) ===== */
 .botones-principales {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  gap: 12px;
   margin-bottom: 14px;
 }
 
 .btn-grande {
   border: none;
-  border-radius: 14px;
-  padding: 15px 12px;
-  font-size: 1rem;
+  border-radius: 16px;
+  padding: 16px 12px;
+  font-size: 0.98rem;
   font-weight: 700;
   color: #ffffff;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+  gap: 8px;
 }
 
 .btn-azul {
-  background: var(--color-azul);
-}
-
-.btn-azul:hover {
-  background: var(--color-azul-oscuro);
+  background: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%);
+  box-shadow: 0 8px 18px rgba(37, 99, 235, 0.22);
 }
 
 .btn-rojo {
-  background: var(--color-rojo);
+  background: linear-gradient(135deg, #e11d48 0%, #f43f5e 100%);
+  box-shadow: 0 8px 18px rgba(225, 29, 72, 0.22);
 }
 
-.btn-rojo:hover {
-  background: var(--color-rojo-oscuro);
+/* ===== Botón desplegable de Stock en Inicio ===== */
+.bloque-stock-desplegable {
+  margin-top: 4px;
+}
+
+.btn-stock-toggle {
+  width: 100%;
+  background: var(--color-tarjeta);
+  color: var(--color-texto);
+  border: 1px solid var(--color-borde);
+  border-radius: 16px;
+  padding: 14px 16px;
+  font-size: 1rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  box-shadow: var(--sombra-suave);
+}
+
+.stock-toggle-izq {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--color-principal-oscuro);
+}
+
+.flecha-desplegable {
+  color: var(--color-texto-suave);
+  transition: transform 0.22s ease;
+}
+
+.btn-stock-toggle[aria-expanded="true"] .flecha-desplegable {
+  transform: rotate(180deg);
+}
+
+.contenedor-stock {
+  margin-top: 10px;
 }
 
 /* ===== Paneles desplegables de Pedido y Gasto ===== */
 .panel-modal {
   background: var(--color-tarjeta);
-  border: 1px solid var(--color-borde);
-  border-radius: 14px;
-  padding: 14px;
-  margin-bottom: 16px;
+  border: 1px solid var(--color-lila-borde);
+  border-radius: 18px;
+  padding: 16px;
+  margin-bottom: 14px;
+  box-shadow: var(--sombra-suave);
 }
 
 .panel-cabecera {
@@ -209,23 +300,24 @@ html, body {
 .panel-cabecera h2 {
   margin: 0;
   font-size: 1.1rem;
+  color: var(--color-texto);
 }
 
 .btn-cerrar {
-  background: #f3f4f6;
+  background: var(--color-lila-claro);
   border: none;
-  border-radius: 8px;
-  width: 30px;
-  height: 30px;
-  font-size: 1rem;
+  border-radius: 10px;
+  width: 32px;
+  height: 32px;
+  font-size: 0.95rem;
   font-weight: 700;
   cursor: pointer;
-  color: var(--color-texto);
+  color: var(--color-principal-oscuro);
 }
 
 .etiqueta-campo {
   display: block;
-  font-size: 0.85rem;
+  font-size: 0.84rem;
   font-weight: 600;
   color: var(--color-texto-suave);
   margin: 10px 0 5px;
@@ -234,9 +326,10 @@ html, body {
 .caja-fecha-registro {
   background: var(--color-tarjeta);
   border: 1px solid var(--color-borde);
-  border-radius: 12px;
-  padding: 10px 12px 12px;
+  border-radius: 16px;
+  padding: 12px 14px 14px;
   margin-bottom: 14px;
+  box-shadow: var(--sombra-suave);
 }
 
 .caja-fecha-registro .etiqueta-campo {
@@ -252,9 +345,9 @@ html, body {
 .campo-input {
   flex: 1 1 130px;
   min-width: 0;
-  padding: 9px 10px;
-  border: 1px solid #cbd5e1;
-  border-radius: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-lila-borde);
+  border-radius: 12px;
   font-size: 0.95rem;
   background: #ffffff;
   color: var(--color-texto);
@@ -273,10 +366,10 @@ html, body {
   background: var(--color-principal);
   color: #ffffff;
   border: none;
-  border-radius: 8px;
-  padding: 9px 12px;
+  border-radius: 12px;
+  padding: 10px 14px;
   font-size: 0.9rem;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
 }
 
@@ -293,16 +386,17 @@ html, body {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 8px 10px;
-  background: #f8fafc;
+  padding: 9px 11px;
+  background: var(--color-lila-claro);
   border: 1px solid var(--color-borde);
-  border-radius: 10px;
+  border-radius: 12px;
 }
 
 .nombre-pedido-item {
   flex: 1;
   font-size: 0.9rem;
   font-weight: 600;
+  color: var(--color-texto);
 }
 
 .btn-quitar-item {
@@ -315,18 +409,18 @@ html, body {
   padding: 0 4px;
 }
 
-/* ===== Historial y selección para borrar ===== */
+/* ===== Historial agrupado por Año y Mes ===== */
 .barra-borrar-seleccion {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: #fef2f2;
-  border: 1px solid #fecaca;
-  border-radius: 12px;
-  padding: 10px 12px;
+  background: #fff1f2;
+  border: 1px solid #fecdd3;
+  border-radius: 14px;
+  padding: 10px 14px;
   margin-bottom: 12px;
   font-size: 0.9rem;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--color-rojo-oscuro);
 }
 
@@ -334,11 +428,38 @@ html, body {
   background: var(--color-rojo);
   color: #ffffff;
   border: none;
-  border-radius: 8px;
+  border-radius: 10px;
   padding: 7px 12px;
   font-size: 0.85rem;
   font-weight: 700;
   cursor: pointer;
+}
+
+.grupo-anio {
+  margin-bottom: 20px;
+}
+
+.titulo-anio-fijo {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  font-size: 2rem;
+  font-weight: 900;
+  color: var(--color-texto);
+  letter-spacing: -0.03em;
+  padding: 6px 2px 4px;
+  background: linear-gradient(180deg, rgba(250, 248, 255, 0.96) 75%, rgba(250, 248, 255, 0) 100%);
+}
+
+.grupo-mes {
+  margin-top: 8px;
+}
+
+.titulo-mes {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--color-texto-suave);
+  margin: 6px 2px 10px;
 }
 
 .lista-historial {
@@ -349,15 +470,16 @@ html, body {
 
 .tarjeta-dia {
   background: var(--color-tarjeta);
-  border-radius: 12px;
+  border-radius: 18px;
   border: 1px solid var(--color-borde);
+  box-shadow: var(--sombra-suave);
   overflow: hidden;
 }
 
 .cabecera-dia-wrap {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   padding-left: 12px;
 }
 
@@ -373,84 +495,146 @@ html, body {
   flex: 1;
   background: transparent;
   border: none;
-  padding: 14px 14px 14px 2px;
+  padding: 13px 14px 13px 2px;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   text-align: left;
   cursor: pointer;
   color: var(--color-texto);
 }
 
-.dia-fecha {
-  font-weight: 700;
-  font-size: 0.98rem;
-  display: block;
+.dia-izq-circulo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
 
-.dia-resumen {
-  font-size: 0.84rem;
+.circulo-dia {
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  background: var(--color-lila-claro);
+  border: 1px solid var(--color-lila-borde);
+  color: var(--color-principal-oscuro);
+  font-weight: 800;
+  font-size: 0.95rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.etiqueta-saldo-diario {
+  font-size: 0.88rem;
+  font-weight: 600;
   color: var(--color-texto-suave);
-  margin-top: 3px;
-  display: block;
 }
 
-.dia-cambio {
-  font-weight: 700;
-  font-size: 0.98rem;
-  color: var(--color-principal);
+.monto-saldo-diario {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--color-principal-oscuro);
   white-space: nowrap;
 }
 
+/* ===== Recuadros desplegables Azul (Pedido), Rojo (Gasto), Verde (Ventas) ===== */
 .detalle-dia {
   display: none;
-  padding: 0 14px 14px;
-  border-top: 1px solid var(--color-borde);
+  padding: 0 12px 14px;
+  flex-direction: column;
+  gap: 10px;
 }
 
 .tarjeta-dia.abierto .detalle-dia {
-  display: block;
+  display: flex;
 }
 
-.detalle-dia h3 {
-  font-size: 0.9rem;
-  margin: 12px 0 6px;
-  color: var(--color-texto);
+.caja-mov-color {
+  border-radius: 15px;
+  padding: 12px 14px;
+  cursor: pointer;
+  transition: transform 0.12s ease;
 }
 
-.lista-detalle {
-  list-style: none;
-  font-size: 0.88rem;
-  color: var(--color-texto-suave);
+.caja-mov-color:active {
+  transform: scale(0.99);
 }
 
-.lista-detalle li {
+.caja-mov-azul {
+  background: linear-gradient(135deg, rgba(219, 234, 254, 0.9) 0%, rgba(239, 246, 255, 0.95) 100%);
+  border: 1px solid #bfdbfe;
+  color: var(--color-azul-oscuro);
+}
+
+.caja-mov-rojo {
+  background: linear-gradient(135deg, rgba(255, 228, 230, 0.92) 0%, rgba(255, 241, 242, 0.96) 100%);
+  border: 1px solid #fecdd3;
+  color: var(--color-rojo-oscuro);
+}
+
+.caja-mov-verde {
+  background: linear-gradient(135deg, rgba(220, 252, 231, 0.92) 0%, rgba(240, 253, 244, 0.96) 100%);
+  border: 1px solid #bbf7d0;
+  color: var(--color-verde);
+}
+
+.fila-mov-principal {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.titulo-mov-color {
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+
+.monto-mov-color {
+  font-size: 1.02rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.caja-mov-verde .monto-mov-color {
+  font-size: 1.2rem;
+  color: var(--color-verde-vivo);
+}
+
+.sublista-mov {
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px dashed currentColor;
+  opacity: 0.9;
+  font-size: 0.82rem;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.fila-submov {
   display: flex;
   justify-content: space-between;
-  padding: 4px 0;
-  border-bottom: 1px dashed var(--color-borde);
+  gap: 8px;
 }
 
-.lista-detalle li:last-child {
-  border-bottom: none;
-}
-
-.pie-detalle-lapiz {
-  margin-top: 12px;
-  padding-top: 10px;
-  border-top: 1px solid var(--color-borde);
+.barra-editar-mov {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid currentColor;
   display: flex;
   justify-content: flex-end;
 }
 
-.btn-lapiz-dia {
-  background: var(--color-fondo);
-  color: var(--color-texto);
-  border: 1px solid #cbd5e1;
+.btn-editar-mov {
+  background: rgba(255, 255, 255, 0.85);
+  color: inherit;
+  border: 1px solid currentColor;
   border-radius: 10px;
-  padding: 7px 14px;
-  font-size: 0.9rem;
+  padding: 6px 12px;
+  font-size: 0.84rem;
   font-weight: 700;
   cursor: pointer;
   display: inline-flex;
@@ -462,7 +646,9 @@ html, body {
 .lista {
   list-style: none;
   background: var(--color-tarjeta);
-  border-radius: 12px;
+  border-radius: 18px;
+  border: 1px solid var(--color-borde);
+  box-shadow: var(--sombra-suave);
   overflow: hidden;
 }
 
@@ -471,7 +657,7 @@ html, body {
   justify-content: space-between;
   align-items: center;
   gap: 12px;
-  padding: 12px 14px;
+  padding: 13px 15px;
   border-bottom: 1px solid var(--color-borde);
 }
 
@@ -481,11 +667,13 @@ html, body {
 
 .fila .nombre {
   flex: 1;
-  font-weight: 500;
+  font-weight: 600;
+  font-size: 0.94rem;
 }
 
 .fila .precio {
   color: var(--color-texto-suave);
+  font-size: 0.85rem;
   white-space: nowrap;
 }
 
@@ -497,13 +685,13 @@ html, body {
 }
 
 input.cantidad {
-  width: 56px;
+  width: 54px;
   text-align: center;
   font-size: 1rem;
-  font-weight: 600;
+  font-weight: 700;
   padding: 6px 4px;
-  border: 1px solid #cbd5e1;
-  border-radius: 8px;
+  border: 1px solid var(--color-lila-borde);
+  border-radius: 10px;
   background: #ffffff;
   color: var(--color-texto);
 }
@@ -511,11 +699,12 @@ input.cantidad {
 button.boton-cant {
   width: 34px;
   height: 34px;
-  background: var(--color-principal);
-  color: #ffffff;
-  border: none;
-  border-radius: 8px;
-  font-size: 1.2rem;
+  background: var(--color-lila-claro);
+  color: var(--color-principal-oscuro);
+  border: 1px solid var(--color-lila-borde);
+  border-radius: 10px;
+  font-size: 1.15rem;
+  font-weight: 700;
   line-height: 1;
   display: inline-flex;
   align-items: center;
@@ -527,50 +716,56 @@ button.boton-cant {
 .btn-guardar {
   margin-top: 16px;
   width: 100%;
-  background-color: var(--color-principal);
+  background: linear-gradient(135deg, #6d28d9 0%, #8b5cf6 100%);
   color: #ffffff;
   border: none;
   border-radius: 16px;
-  padding: 14px;
-  font-size: 1.1rem;
+  padding: 15px;
+  font-size: 1.05rem;
   font-weight: 700;
   cursor: pointer;
+  box-shadow: 0 8px 20px rgba(109, 40, 217, 0.22);
 }
 
 .btn-guardar.btn-azul {
-  background-color: var(--color-azul);
+  background: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%);
+  box-shadow: 0 8px 18px rgba(37, 99, 235, 0.22);
 }
 
 .btn-guardar.btn-rojo {
-  background-color: var(--color-rojo);
+  background: linear-gradient(135deg, #e11d48 0%, #f43f5e 100%);
+  box-shadow: 0 8px 18px rgba(225, 29, 72, 0.22);
 }
 
 .mensaje-guardado {
   margin-top: 10px;
   color: #15803d;
-  font-weight: 600;
+  font-weight: 700;
   text-align: center;
+  font-size: 0.9rem;
 }
 
-/* ===== Modal de edición de día ===== */
+/* ===== Modal enfocado de edición ===== */
 .overlay-edicion {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.45);
+  background: rgba(15, 10, 35, 0.35);
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 16px;
-  z-index: 50;
+  z-index: 60;
 }
 
 .modal-edicion {
   width: 100%;
   max-width: 420px;
   background: var(--color-tarjeta);
-  border-radius: 16px;
-  padding: 16px;
-  max-height: 90dvh;
+  border: 1px solid var(--color-lila-borde);
+  border-radius: 20px;
+  padding: 18px;
+  box-shadow: 0 20px 45px rgba(15, 10, 35, 0.35);
+  max-height: 88dvh;
   overflow-y: auto;
 }
 
@@ -582,9 +777,9 @@ button.boton-cant {
 
 .btn-cancelar {
   flex: 1;
-  background: #e5e7eb;
+  background: var(--color-lila-claro);
   color: var(--color-texto);
-  border: none;
+  border: 1px solid var(--color-lila-borde);
   border-radius: 12px;
   padding: 12px;
   font-weight: 700;
@@ -595,15 +790,16 @@ button.boton-cant {
   flex: 1.4;
   margin-top: 0;
   padding: 12px;
-  font-size: 1rem;
+  font-size: 0.98rem;
 }
 
-/* ===== Barra inferior ===== */
+/* ===== Barra inferior minimalista ===== */
 .barra {
   height: calc(var(--alto-barra) + env(safe-area-inset-bottom));
   padding-bottom: env(safe-area-inset-bottom);
   display: flex;
-  background: var(--color-tarjeta);
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(10px);
   border-top: 1px solid var(--color-borde);
 }
 
@@ -613,19 +809,30 @@ button.boton-cant {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
+  gap: 3px;
   border: none;
   background: none;
   color: var(--color-texto-suave);
-  font-size: 0.75rem;
+  font-size: 0.74rem;
+  font-weight: 600;
   cursor: pointer;
 }
 
 .boton-nav .icono {
-  font-size: 1.4rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 14px;
+  border-radius: 999px;
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 .boton-nav.activo {
-  color: var(--color-principal);
-  font-weight: 600;
+  color: var(--color-principal-oscuro);
+  font-weight: 700;
+}
+
+.boton-nav.activo .icono {
+  background: var(--color-lila-claro);
+  color: var(--color-principal-oscuro);
 }

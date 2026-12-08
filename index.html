@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0f766e">
+  <meta name="theme-color" content="#7c3aed">
   <title>Control de Cigarros</title>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
@@ -20,7 +20,10 @@
         <!-- Pantalla 0: Historial -->
         <section class="pantalla" id="pantalla-historial">
           <header class="encabezado encabezado-con-accion">
-            <h1>Historial</h1>
+            <div>
+              <p class="subtitulo-superior">Movimientos</p>
+              <h1>Historial</h1>
+            </div>
             <button type="button" id="btn-modo-borrar-dias" class="btn-accion-header">Editar</button>
           </header>
           <div class="contenido">
@@ -36,26 +39,51 @@
 
         <!-- Pantalla 1: Inicio -->
         <section class="pantalla" id="pantalla-inicio">
-          <header class="encabezado"><h1>Inicio</h1></header>
+          <header class="encabezado saludo-inicio">
+            <div>
+              <p class="saludo-suave" id="saludo-tiempo">Buenos días,</p>
+              <h1 class="nombre-yasna">Yasna</h1>
+            </div>
+            <span class="insignia-lila">Control</span>
+          </header>
+
           <div class="contenido">
             <div class="tarjeta-saldo">
               <div class="fila-saldo-top">
                 <span class="etiqueta">Saldo actual</span>
-                <button type="button" id="btn-toggle-saldo" class="btn-ojo" aria-label="Mostrar u ocultar saldo" title="Mostrar/ocultar saldo">👁️</button>
+                <button type="button" id="btn-toggle-saldo" class="btn-ojo" aria-label="Mostrar u ocultar saldo" title="Mostrar/ocultar saldo">
+                  <svg id="icono-ojo" class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                  </svg>
+                </button>
               </div>
               <span class="saldo" id="saldo-actual">$0</span>
             </div>
 
             <div class="botones-principales">
-              <button type="button" id="btn-abrir-pedido" class="btn-grande btn-azul">📦 Nuevo pedido</button>
-              <button type="button" id="btn-abrir-gasto" class="btn-grande btn-rojo">💸 Gasto</button>
+              <button type="button" id="btn-abrir-pedido" class="btn-grande btn-azul">
+                <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+                  <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+                  <line x1="12" y1="22.08" x2="12" y2="12"></line>
+                </svg>
+                <span>Nuevo pedido</span>
+              </button>
+              <button type="button" id="btn-abrir-gasto" class="btn-grande btn-rojo">
+                <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="9"></circle>
+                  <line x1="8" y1="12" x2="16" y2="12"></line>
+                </svg>
+                <span>Gasto</span>
+              </button>
             </div>
 
             <!-- Panel Nuevo Pedido -->
             <div class="panel-modal" id="panel-pedido" style="display:none;">
               <div class="panel-cabecera">
                 <h2>Nuevo pedido</h2>
-                <button type="button" id="btn-cerrar-pedido" class="btn-cerrar">✕</button>
+                <button type="button" id="btn-cerrar-pedido" class="btn-cerrar" aria-label="Cerrar">✕</button>
               </div>
 
               <label class="etiqueta-campo" for="fecha-pedido">Fecha del pedido</label>
@@ -81,7 +109,7 @@
             <div class="panel-modal" id="panel-gasto" style="display:none;">
               <div class="panel-cabecera">
                 <h2>Registrar gasto</h2>
-                <button type="button" id="btn-cerrar-gasto" class="btn-cerrar">✕</button>
+                <button type="button" id="btn-cerrar-gasto" class="btn-cerrar" aria-label="Cerrar">✕</button>
               </div>
 
               <label class="etiqueta-campo" for="input-gasto-nombre">Nombre del gasto</label>
@@ -97,14 +125,36 @@
               <p id="msg-gasto" class="mensaje-guardado" style="display:none;"></p>
             </div>
 
-            <h2>Inventario</h2>
-            <ul class="lista" id="lista-inventario"></ul>
+            <!-- Botón desplegable de Stock en Inicio -->
+            <div class="bloque-stock-desplegable">
+              <button type="button" id="btn-toggle-stock" class="btn-stock-toggle" aria-expanded="false">
+                <span class="stock-toggle-izq">
+                  <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M20 7h-9"></path>
+                    <path d="M14 17H5"></path>
+                    <circle cx="17" cy="17" r="3"></circle>
+                    <circle cx="7" cy="7" r="3"></circle>
+                  </svg>
+                  <span>Stock</span>
+                </span>
+                <svg id="flecha-stock" class="svg-icon flecha-desplegable" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="6 9 12 15 18 9"></polyline>
+                </svg>
+              </button>
+
+              <div id="contenedor-stock-desplegable" class="contenedor-stock" style="display:none;">
+                <ul class="lista" id="lista-inventario"></ul>
+              </div>
+            </div>
           </div>
         </section>
 
         <!-- Pantalla 2: Registro -->
         <section class="pantalla" id="pantalla-registro">
-          <header class="encabezado"><h1>Registro</h1></header>
+          <header class="encabezado">
+            <p class="subtitulo-superior">Ventas del día</p>
+            <h1>Registro</h1>
+          </header>
           <div class="contenido">
             <div class="tarjeta-saldo" id="registro-total-vendido">
               <span class="etiqueta">Total vendido</span>
@@ -127,37 +177,68 @@
       </div>
     </main>
 
-    <!-- Barra de navegación inferior -->
+    <!-- Barra de navegación inferior minimalista con íconos SVG -->
     <nav class="barra" id="barra">
       <button type="button" class="boton-nav" data-pantalla="0">
-        <span class="icono">🕘</span><span class="texto">Historial</span>
+        <span class="icono">
+          <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"></circle>
+            <polyline points="12 7 12 12 15.5 14"></polyline>
+          </svg>
+        </span>
+        <span class="texto">Historial</span>
       </button>
+
       <button type="button" class="boton-nav" data-pantalla="1">
-        <span class="icono">🏠</span><span class="texto">Inicio</span>
+        <span class="icono">
+          <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 10.5L12 3l9 7.5"></path>
+            <path d="M5 9.5V20h14V9.5"></path>
+          </svg>
+        </span>
+        <span class="texto">Inicio</span>
       </button>
+
       <button type="button" class="boton-nav" data-pantalla="2">
-        <span class="icono">📝</span><span class="texto">Registro</span>
+        <span class="icono">
+          <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 20h9"></path>
+            <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+          </svg>
+        </span>
+        <span class="texto">Registro</span>
       </button>
     </nav>
 
   </div>
 
-  <!-- Modal para editar un día del historial -->
+  <!-- Modal enfocado con fondo desenfocado y oscurecido para editar venta, gasto o pedido -->
   <div class="overlay-edicion" id="overlay-edicion-dia" style="display:none;">
     <div class="modal-edicion">
       <div class="panel-cabecera">
-        <h2>Editar día</h2>
-        <button type="button" id="btn-cerrar-edicion-dia" class="btn-cerrar">✕</button>
+        <h2 id="titulo-modal-edicion">Editar</h2>
+        <button type="button" id="btn-cerrar-edicion-dia" class="btn-cerrar" aria-label="Cerrar">✕</button>
       </div>
 
+      <!-- Campos para editar gasto -->
+      <div id="grupo-edit-nombre-gasto" style="display:none;">
+        <label class="etiqueta-campo" for="edit-gasto-nombre">Nombre del gasto</label>
+        <input type="text" id="edit-gasto-nombre" class="campo-input campo-block" placeholder="Nombre del gasto">
+      </div>
+
+      <!-- Fecha común -->
       <label class="etiqueta-campo" for="edit-dia-fecha">Fecha</label>
       <input type="date" id="edit-dia-fecha" class="campo-input campo-block">
 
-      <label class="etiqueta-campo" for="edit-dia-ventas">Total vendido ($)</label>
-      <input type="number" id="edit-dia-ventas" class="campo-input campo-block" min="0">
+      <!-- Monto según tipo (venta, gasto o pedido) -->
+      <label class="etiqueta-campo" id="etiqueta-edit-monto" for="edit-dia-monto">Monto ($)</label>
+      <input type="number" id="edit-dia-monto" class="campo-input campo-block" min="0">
 
-      <label class="etiqueta-campo" for="edit-dia-gastos">Total gastos del día ($)</label>
-      <input type="number" id="edit-dia-gastos" class="campo-input campo-block" min="0">
+      <!-- Productos del pedido (solo visible al editar pedido) -->
+      <div id="grupo-edit-productos-pedido" style="display:none;">
+        <label class="etiqueta-campo">Productos pedidos</label>
+        <ul class="lista-pedido-items" id="lista-edit-productos-pedido"></ul>
+      </div>
 
       <div class="botones-modal-edicion">
         <button type="button" id="btn-cancelar-edicion-dia" class="btn-cancelar">Cancelar</button>
