@@ -39,7 +39,15 @@
         <section class="pantalla" id="pantalla-registro">
           <header class="encabezado"><h1>Registro</h1></header>
           <div class="contenido">
-            <p class="aviso">Aquí irá el conteo diario.</p>
+            <div class="tarjeta-saldo" id="registro-total-vendido">
+              <span class="etiqueta">Total vendido hoy</span>
+              <span class="saldo" id="total-vendido">$0</span>
+            </div>
+
+            <ul class="lista" id="lista-registro"></ul>
+
+            <button type="button" id="btn-guardar" class="btn-guardar">Guardar Día</button>
+            <p id="mensaje-guardado" class="mensaje-guardado" style="display:none;"></p>
           </div>
         </section>
 
@@ -48,13 +56,13 @@
 
     <!-- Barra de navegación inferior -->
     <nav class="barra" id="barra">
-      <button class="boton-nav" data-pantalla="0">
+      <button type="button" class="boton-nav" data-pantalla="0">
         <span class="icono">🕘</span><span class="texto">Historial</span>
       </button>
-      <button class="boton-nav" data-pantalla="1">
+      <button type="button" class="boton-nav" data-pantalla="1">
         <span class="icono">🏠</span><span class="texto">Inicio</span>
       </button>
-      <button class="boton-nav" data-pantalla="2">
+      <button type="button" class="boton-nav" data-pantalla="2">
         <span class="icono">📝</span><span class="texto">Registro</span>
       </button>
     </nav>

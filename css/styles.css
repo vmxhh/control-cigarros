@@ -1,14 +1,20 @@
 /* ===== Colores y medidas (aquí se cambia el estilo más adelante) ===== */
 :root {
   --color-principal: #0f766e;
+  --color-secundario: #065f54;
   --color-fondo: #f3f4f6;
   --color-tarjeta: #ffffff;
   --color-texto: #111827;
   --color-texto-suave: #6b7280;
+  --color-borde: #e5e7eb;
   --alto-barra: 64px;
 }
 
-* { box-sizing: border-box; margin: 0; padding: 0; }
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
 
 html, body {
   height: 100%;
@@ -35,7 +41,7 @@ html, body {
   height: 100%;
   width: 100%;
   transition: transform 0.3s ease;
-  transform: translateX(-100%); /* empieza en Inicio */
+  transform: translateX(-100%);
 }
 
 .pantalla {
@@ -50,41 +56,142 @@ html, body {
   padding-top: calc(20px + env(safe-area-inset-top));
 }
 
-.encabezado h1 { font-size: 1.5rem; }
+.encabezado h1 {
+  font-size: 1.5rem;
+}
 
-.contenido { padding: 8px 16px 24px; }
+.contenido {
+  padding: 8px 16px 28px;
+}
 
-.contenido h2 { margin: 20px 0 8px; font-size: 1.1rem; }
+.contenido h2 {
+  margin: 20px 0 8px;
+  font-size: 1.1rem;
+}
 
-.aviso { color: var(--color-texto-suave); padding: 24px 0; }
+.aviso {
+  color: var(--color-texto-suave);
+  padding: 24px 0;
+}
 
-/* ===== Saldo ===== */
+/* ===== Saldo y recuadro total ===== */
 .tarjeta-saldo {
   background: var(--color-principal);
-  color: #fff;
+  color: #ffffff;
   border-radius: 16px;
   padding: 20px;
   display: flex;
   flex-direction: column;
   gap: 4px;
+  margin-bottom: 16px;
 }
 
-.tarjeta-saldo .etiqueta { opacity: 0.85; font-size: 0.9rem; }
-.tarjeta-saldo .saldo { font-size: 2.2rem; font-weight: 700; }
+.tarjeta-saldo .etiqueta {
+  opacity: 0.88;
+  font-size: 0.9rem;
+}
+
+.tarjeta-saldo .saldo {
+  font-size: 2.2rem;
+  font-weight: 700;
+}
 
 /* ===== Lista de productos ===== */
-.lista { list-style: none; background: var(--color-tarjeta); border-radius: 12px; }
+.lista {
+  list-style: none;
+  background: var(--color-tarjeta);
+  border-radius: 12px;
+  overflow: hidden;
+}
 
 .fila {
   display: flex;
   justify-content: space-between;
+  align-items: center;
   gap: 12px;
   padding: 12px 14px;
-  border-bottom: 1px solid #e5e7eb;
+  border-bottom: 1px solid var(--color-borde);
 }
 
-.fila:last-child { border-bottom: none; }
-.fila .precio { color: var(--color-texto-suave); }
+.fila:last-child {
+  border-bottom: none;
+}
+
+.fila .nombre {
+  flex: 1;
+  font-weight: 500;
+}
+
+.fila .precio {
+  color: var(--color-texto-suave);
+  white-space: nowrap;
+}
+
+/* ===== Controles en Registro ===== */
+.fila .control {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+input.cantidad {
+  width: 56px;
+  text-align: center;
+  font-size: 1rem;
+  font-weight: 600;
+  padding: 6px 4px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #ffffff;
+  color: var(--color-texto);
+}
+
+button.boton-cant {
+  width: 34px;
+  height: 34px;
+  background: var(--color-principal);
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  font-size: 1.2rem;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 0.2s ease;
+}
+
+button.boton-cant:hover {
+  background: var(--color-secundario);
+}
+
+.btn-guardar {
+  margin-top: 16px;
+  width: 100%;
+  background-color: var(--color-principal);
+  color: #ffffff;
+  border: none;
+  border-radius: 16px;
+  padding: 14px;
+  font-size: 1.1rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.btn-guardar:hover {
+  background-color: var(--color-secundario);
+}
+
+.mensaje-guardado {
+  margin-top: 12px;
+  color: #15803d;
+  font-weight: 600;
+  text-align: center;
+}
 
 /* ===== Barra inferior ===== */
 .barra {
@@ -92,7 +199,7 @@ html, body {
   padding-bottom: env(safe-area-inset-bottom);
   display: flex;
   background: var(--color-tarjeta);
-  border-top: 1px solid #e5e7eb;
+  border-top: 1px solid var(--color-borde);
 }
 
 .boton-nav {
@@ -109,5 +216,11 @@ html, body {
   cursor: pointer;
 }
 
-.boton-nav .icono { font-size: 1.4rem; }
-.boton-nav.activo { color: var(--color-principal); font-weight: 600; }
+.boton-nav .icono {
+  font-size: 1.4rem;
+}
+
+.boton-nav.activo {
+  color: var(--color-principal);
+  font-weight: 600;
+}
