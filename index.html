@@ -19,10 +19,14 @@
 
         <!-- Pantalla 0: Historial -->
         <section class="pantalla" id="pantalla-historial">
-          <header class="encabezado"><h1>Historial</h1></header>
+          <header class="encabezado encabezado-con-accion">
+            <h1>Historial</h1>
+            <button type="button" id="btn-modo-borrar-dias" class="btn-accion-header">Editar</button>
+          </header>
           <div class="contenido">
-            <div class="acciones-historial" id="acciones-historial" style="display:none;">
-              <button type="button" id="btn-limpiar-historial" class="btn-peligro-suave">Borrar historial</button>
+            <div class="barra-borrar-seleccion" id="barra-borrar-seleccion" style="display:none;">
+              <span id="contador-seleccionados">0 seleccionados</span>
+              <button type="button" id="btn-eliminar-seleccionados" class="btn-peligro">Eliminar</button>
             </div>
             <div id="contenedor-historial">
               <p class="aviso">Aún no hay días registrados.</p>
@@ -35,9 +39,64 @@
           <header class="encabezado"><h1>Inicio</h1></header>
           <div class="contenido">
             <div class="tarjeta-saldo">
-              <span class="etiqueta">Saldo actual</span>
+              <div class="fila-saldo-top">
+                <span class="etiqueta">Saldo actual</span>
+                <button type="button" id="btn-toggle-saldo" class="btn-ojo" aria-label="Mostrar u ocultar saldo" title="Mostrar/ocultar saldo">👁️</button>
+              </div>
               <span class="saldo" id="saldo-actual">$0</span>
             </div>
+
+            <div class="botones-principales">
+              <button type="button" id="btn-abrir-pedido" class="btn-grande btn-azul">📦 Nuevo pedido</button>
+              <button type="button" id="btn-abrir-gasto" class="btn-grande btn-rojo">💸 Gasto</button>
+            </div>
+
+            <!-- Panel Nuevo Pedido -->
+            <div class="panel-modal" id="panel-pedido" style="display:none;">
+              <div class="panel-cabecera">
+                <h2>Nuevo pedido</h2>
+                <button type="button" id="btn-cerrar-pedido" class="btn-cerrar">✕</button>
+              </div>
+
+              <label class="etiqueta-campo" for="fecha-pedido">Fecha del pedido</label>
+              <input type="date" id="fecha-pedido" class="campo-input campo-block">
+
+              <label class="etiqueta-campo" for="select-pedido-cigarro">Seleccionar cigarro y cantidad</label>
+              <div class="fila-form">
+                <select id="select-pedido-cigarro" class="campo-input"></select>
+                <input type="number" id="input-pedido-cant" class="campo-input campo-corto" min="1" placeholder="Cant.">
+                <button type="button" id="btn-anadir-item-pedido" class="btn-secundario">Agregar</button>
+              </div>
+
+              <ul class="lista-pedido-items" id="lista-pedido-items"></ul>
+
+              <label class="etiqueta-campo" for="input-pedido-monto">Monto del pedido (se registrará como gasto)</label>
+              <input type="number" id="input-pedido-monto" class="campo-input campo-block" min="0" placeholder="$ Monto total">
+
+              <button type="button" id="btn-guardar-pedido" class="btn-guardar btn-azul">Guardar pedido</button>
+              <p id="msg-pedido" class="mensaje-guardado" style="display:none;"></p>
+            </div>
+
+            <!-- Panel Nuevo Gasto -->
+            <div class="panel-modal" id="panel-gasto" style="display:none;">
+              <div class="panel-cabecera">
+                <h2>Registrar gasto</h2>
+                <button type="button" id="btn-cerrar-gasto" class="btn-cerrar">✕</button>
+              </div>
+
+              <label class="etiqueta-campo" for="input-gasto-nombre">Nombre del gasto</label>
+              <input type="text" id="input-gasto-nombre" class="campo-input campo-block" placeholder="Ej: Bencina, bolsas, caja...">
+
+              <label class="etiqueta-campo" for="input-gasto-valor">Monto</label>
+              <input type="number" id="input-gasto-valor" class="campo-input campo-block" min="1" placeholder="$ Monto">
+
+              <label class="etiqueta-campo" for="fecha-gasto">Fecha</label>
+              <input type="date" id="fecha-gasto" class="campo-input campo-block">
+
+              <button type="button" id="btn-guardar-gasto" class="btn-guardar btn-rojo">Guardar gasto</button>
+              <p id="msg-gasto" class="mensaje-guardado" style="display:none;"></p>
+            </div>
+
             <h2>Inventario</h2>
             <ul class="lista" id="lista-inventario"></ul>
           </div>
@@ -48,37 +107,19 @@
           <header class="encabezado"><h1>Registro</h1></header>
           <div class="contenido">
             <div class="tarjeta-saldo" id="registro-total-vendido">
-              <span class="etiqueta">Total vendido hoy</span>
+              <span class="etiqueta">Total vendido</span>
               <span class="saldo" id="total-vendido">$0</span>
-              <span class="sub-resumen" id="resumen-dia">Gastos hoy: $0 · Cambio saldo: $0</span>
+              <span class="sub-resumen" id="resumen-registro">Ingresa las unidades vendidas del día</span>
             </div>
 
-            <!-- Ingresar mercadería / pedido -->
-            <div class="caja-accion">
-              <h2>Ingresar mercadería (pedido)</h2>
-              <div class="fila-form">
-                <select id="select-pedido-producto" class="campo-input"></select>
-                <input type="number" id="input-pedido-cantidad" class="campo-input campo-corto" min="1" placeholder="Cant.">
-                <button type="button" id="btn-agregar-pedido" class="btn-secundario">Sumar stock</button>
-              </div>
-              <p class="ayuda-texto">Aumenta el stock disponible sin contarlo como venta.</p>
+            <div class="caja-fecha-registro">
+              <label class="etiqueta-campo" for="fecha-registro">Fecha del registro</label>
+              <input type="date" id="fecha-registro" class="campo-input campo-block">
             </div>
 
-            <!-- Registrar gasto del día -->
-            <div class="caja-accion">
-              <h2>Registrar gasto</h2>
-              <div class="fila-form">
-                <input type="text" id="input-gasto-detalle" class="campo-input" placeholder="Ej: Reposición, bencina...">
-                <input type="number" id="input-gasto-monto" class="campo-input campo-corto" min="1" placeholder="$ Monto">
-                <button type="button" id="btn-agregar-gasto" class="btn-secundario">Agregar</button>
-              </div>
-              <ul class="lista-gastos" id="lista-gastos-hoy"></ul>
-            </div>
-
-            <h2>Conteo de cierre (stock actual)</h2>
             <ul class="lista" id="lista-registro"></ul>
 
-            <button type="button" id="btn-guardar" class="btn-guardar">Guardar Día</button>
+            <button type="button" id="btn-guardar" class="btn-guardar">Guardar</button>
             <p id="mensaje-guardado" class="mensaje-guardado" style="display:none;"></p>
           </div>
         </section>
@@ -99,6 +140,30 @@
       </button>
     </nav>
 
+  </div>
+
+  <!-- Modal para editar un día del historial -->
+  <div class="overlay-edicion" id="overlay-edicion-dia" style="display:none;">
+    <div class="modal-edicion">
+      <div class="panel-cabecera">
+        <h2>Editar día</h2>
+        <button type="button" id="btn-cerrar-edicion-dia" class="btn-cerrar">✕</button>
+      </div>
+
+      <label class="etiqueta-campo" for="edit-dia-fecha">Fecha</label>
+      <input type="date" id="edit-dia-fecha" class="campo-input campo-block">
+
+      <label class="etiqueta-campo" for="edit-dia-ventas">Total vendido ($)</label>
+      <input type="number" id="edit-dia-ventas" class="campo-input campo-block" min="0">
+
+      <label class="etiqueta-campo" for="edit-dia-gastos">Total gastos del día ($)</label>
+      <input type="number" id="edit-dia-gastos" class="campo-input campo-block" min="0">
+
+      <div class="botones-modal-edicion">
+        <button type="button" id="btn-cancelar-edicion-dia" class="btn-cancelar">Cancelar</button>
+        <button type="button" id="btn-guardar-edicion-dia" class="btn-guardar btn-compacto">Guardar cambios</button>
+      </div>
+    </div>
   </div>
 
   <script src="js/productos.js"></script>
