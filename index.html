@@ -301,9 +301,9 @@
 
       <!-- Pestaña 4: Respaldo y exportar a Excel -->
       <div class="contenido-tab-ajuste" id="tab-respaldo" style="display:none;">
-        <p class="ayuda-texto">Descarga un archivo compatible con Excel (.csv) o un respaldo completo (.json) para restaurar después.</p>
+        <p class="ayuda-texto">Descarga la planilla tipo cuaderno (.xlsx) o un respaldo completo (.json) para restaurar después.</p>
         <div class="botones-respaldo-grid">
-          <button type="button" id="btn-exportar-excel" class="btn-secundario">Exportar Excel (.csv)</button>
+          <button type="button" id="btn-exportar-excel" class="btn-secundario">Exportar Planilla (.xlsx)</button>
           <button type="button" id="btn-exportar-json" class="btn-secundario">Respaldo (.json)</button>
         </div>
         <label class="etiqueta-campo" for="input-restaurar-json">Restaurar desde archivo .json</label>
@@ -337,7 +337,8 @@
     </div>
   </div>
 
-<script src="js/productos.js"></script>
+  <script src="js/productos.js"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <script src="js/app.js"></script>
   <script>
     if ("serviceWorker" in navigator) {

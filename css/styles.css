@@ -19,7 +19,7 @@
   --sombra-suave: 0 8px 24px rgba(109, 40, 217, 0.08);
   --sombra-tarjeta-saldo: 0 12px 28px rgba(109, 40, 217, 0.22);
   --alto-barra: 66px;
-  --nombre-yasna:#000000;
+  --nombre-yasna: #000000;
 }
 
 * {
@@ -89,14 +89,14 @@ html, body {
 }
 
 .saludo-suave {
-  font-size: 1rem;       /* Cambia este valor para hacer más grande/chico "Buenos días" */
+  font-size: 1rem;
   color: var(--color-principal);
   font-weight: 600;
   line-height: 1.2;
 }
 
 .nombre-yasna {
-  font-size: 2.5rem;     /* Cambia este valor para hacer más grande/chico "Yasna" */
+  font-size: 2.5rem;
   color: var(--nombre-yasna);
   font-weight: 900;
   letter-spacing: -0.03em;
@@ -247,58 +247,6 @@ html, body {
 .btn-rojo {
   background: linear-gradient(135deg, #e11d48 0%, #f43f5e 100%);
   box-shadow: 0 8px 18px rgba(225, 29, 72, 0.22);
-}
-
-/* ===== Consejos y mensajes para Yasna ===== */
-.tarjeta-consejos {
-  background: var(--color-tarjeta);
-  border: 1px solid var(--color-borde);
-  border-radius: 18px;
-  padding: 14px 16px;
-  margin-bottom: 14px;
-  box-shadow: var(--sombra-suave);
-}
-
-.cabecera-consejos {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 10px;
-}
-
-.titulo-consejos {
-  font-size: 0.95rem;
-  font-weight: 800;
-  color: var(--color-principal-oscuro);
-}
-
-.lista-consejos {
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.item-consejo {
-  background: var(--color-lila-claro);
-  border-radius: 12px;
-  padding: 9px 12px;
-  font-size: 0.86rem;
-  line-height: 1.38;
-  color: var(--color-texto);
-}
-
-.item-consejo.positivo {
-  background: #f0fdf4;
-  color: var(--color-verde);
-  font-weight: 600;
-}
-
-.item-consejo.alerta {
-  background: #fff1f2;
-  color: var(--color-rojo-oscuro);
-  font-weight: 600;
 }
 
 /* ===== Botón desplegable de Stock en Inicio ===== */
@@ -606,7 +554,7 @@ html, body {
   white-space: nowrap;
 }
 
-/* ===== Recuadros desplegables Azul (Pedido), Rojo (Gasto), Verde (Ventas) ===== */
+/* ===== Recuadros desplegables Azul (Pedido), Rojo (Gasto), Verde (Ventas), Morado (Stock) ===== */
 .detalle-dia {
   display: none;
   padding: 0 12px 14px;
@@ -640,6 +588,29 @@ html, body {
   background: linear-gradient(135deg, rgba(220, 252, 231, 0.92) 0%, rgba(240, 253, 244, 0.96) 100%);
   border: 1px solid #bbf7d0;
   color: var(--color-verde);
+}
+
+.caja-mov-morada {
+  background: linear-gradient(135deg, rgba(237, 233, 254, 0.92) 0%, rgba(245, 243, 255, 0.98) 100%);
+  border: 1px solid var(--color-lila-borde);
+  color: var(--color-principal-oscuro);
+}
+
+.lista-stock-cierre-dia {
+  list-style: none;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed rgba(109, 40, 217, 0.25);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.84rem;
+}
+
+.fila-stock-cierre-dia {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .fila-mov-principal {
@@ -709,6 +680,7 @@ html, body {
 
 .fila .nombre {
   flex: 1;
+  min-width: 0;
   font-weight: 600;
   font-size: 0.94rem;
 }
@@ -753,6 +725,65 @@ button.boton-cant {
   justify-content: center;
   cursor: pointer;
   user-select: none;
+}
+
+/* Ajuste Registro para que los botones nunca se salgan en celular */
+#pantalla-registro .fila {
+  gap: 8px;
+  padding: 11px 12px;
+}
+
+#pantalla-registro .fila .nombre > div > div {
+  font-size: 0.9rem;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sub-conteo-corto {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 2px;
+  font-size: 0.78rem;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.dato-ayer {
+  color: var(--color-texto-suave);
+  font-weight: 600;
+}
+
+.sep-conteo {
+  color: var(--color-texto-suave);
+}
+
+.dato-vendidas {
+  color: var(--color-texto-suave);
+  font-weight: 600;
+}
+
+.dato-vendidas.tiene-venta {
+  color: var(--color-verde-vivo);
+  font-weight: 800;
+}
+
+#pantalla-registro .fila .control {
+  gap: 4px;
+}
+
+#pantalla-registro input.cantidad {
+  width: 46px;
+  padding: 5px 2px;
+  font-size: 0.95rem;
+}
+
+#pantalla-registro button.boton-cant {
+  width: 30px;
+  height: 30px;
+  font-size: 1.05rem;
 }
 
 .btn-guardar {

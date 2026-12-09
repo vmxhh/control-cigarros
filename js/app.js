@@ -534,7 +534,7 @@ btnGuardarGasto.addEventListener("click", function () {
   }, 1000);
 });
 
-// ===== Pantalla Registro (conteo actual en cigarrera vs stock anterior) =====
+// ===== Pantalla Registro (conteo actual en cigarrera vs stock de ayer) =====
 const listaRegistro = document.getElementById("lista-registro");
 const totalVendidoElem = document.getElementById("total-vendido");
 const resumenRegistroElem = document.getElementById("resumen-registro");
@@ -572,19 +572,18 @@ function calcularTotalVendidoRegistro() {
 function actualizarResumenFilaRegistro(productoId) {
   const fila = listaRegistro.querySelector('.fila[data-id="' + productoId + '"]');
   if (!fila) return;
-  const prod = PRODUCTOS.find(function (p) { return p.id === productoId; });
-  if (!prod) return;
 
   const stockPrevio = Math.max(0, Number(stockBaseRegistro[productoId]) || 0);
-  const stockHoy = obtenerStockHoyEfectivo(productoId);
   const vendidas = obtenerUnidadesVendidasProducto(productoId);
-  const infoElem = fila.querySelector(".info-conteo-registro");
-  if (infoElem) {
-    infoElem.textContent =
-      formatoPesos(prod.precio) +
-      " · Había: " + stockPrevio +
-      " · Hoy: " + stockHoy +
-      (vendidas > 0 ? " · Vendidas: " + vendidas : " · Sin venta");
+  const ayerElem = fila.querySelector(".dato-ayer");
+  const vendidasElem = fila.querySelector(".dato-vendidas");
+
+  if (ayerElem) {
+    ayerElem.textContent = "Ayer: " + stockPrevio;
+  }
+  if (vendidasElem) {
+    vendidasElem.textContent = "Vendidas: " + vendidas;
+    vendidasElem.classList.toggle("tiene-venta", vendidas > 0);
   }
 }
 
@@ -595,8 +594,7 @@ function actualizarTotalRegistroUI() {
     totalUnidadesVendidas += obtenerUnidadesVendidasProducto(p.id);
   });
   totalVendidoElem.textContent = formatoPesos(total);
-  resumenRegistroElem.textContent =
-    "Vendidas hoy: " + totalUnidadesVendidas + " un. · A sumar: " + formatoPesos(total);
+  resumenRegistroElem.textContent = "Vendidas hoy: " + totalUnidadesVendidas + " un.";
 }
 
 function fijarStockHoyRegistro(productoId, inputElem, nuevoValor) {
@@ -623,19 +621,18 @@ function renderizarListaRegistro() {
     const stockPrevio = Math.max(0, Number(stockBaseRegistro[producto.id]) || 0);
     const marcado = stockContadoHoy[producto.id];
     const valorInput = marcado === null || marcado === undefined ? "" : String(marcado);
-    const stockHoy = obtenerStockHoyEfectivo(producto.id);
     const vendidas = obtenerUnidadesVendidasProducto(producto.id);
+    const claseVendidas = vendidas > 0 ? "dato-vendidas tiene-venta" : "dato-vendidas";
 
     return '<li class="fila" data-id="' + escaparTexto(producto.id) + '">' +
       '<div class="nombre">' +
         "<div>" +
           "<div>" + escaparTexto(producto.nombre) + "</div>" +
-          '<small class="precio info-conteo-registro">' +
-            formatoPesos(producto.precio) +
-            " · Había: " + stockPrevio +
-            " · Hoy: " + stockHoy +
-            (vendidas > 0 ? " · Vendidas: " + vendidas : " · Sin venta") +
-          "</small>" +
+          '<div class="sub-conteo-corto">' +
+            '<span class="dato-ayer">Ayer: ' + stockPrevio + "</span>" +
+            '<span class="sep-conteo">·</span>' +
+            '<span class="' + claseVendidas + '">Vendidas: ' + vendidas + "</span>" +
+          "</div>" +
         "</div>" +
       "</div>" +
       '<div class="control">' +
@@ -898,19 +895,89 @@ function descargarArchivo(nombreArchivo, contenido, mimeType) {
   URL.revokeObjectURL(url);
 }
 
-btnExportarExcel.addEventListener("click", function () {
-  const registros = obtenerRegistrosDias();
-  const lineas = ["Fecha;Total Vendido;Total Gastos;Saldo Final Diario"];
-  registros.forEach(function (r) {
-    const vendido = Number(r.totalVendido) || 0;
-    const gastos = Number(r.totalGastos) || 0;
-    const finalDia = r.impactoSaldo !== undefined ? Number(r.impactoSaldo) || 0 : (vendido - gastos);
-    lineas.push([r.fecha, vendido, gastos, finalDia].join(";"));
+function exportarPlanillaCuadernoXlsx() {
+  if (typeof XLSX === "undefined") {
+    msgTabRespaldo.style.display = "block";
+    msgTabRespaldo.textContent = "No se pudo cargar el generador .xlsx. Revisa tu conexión.";
+    return;
+  }
+
+  const registros = obtenerRegistrosDias().slice().sort(function (a, b) {
+    return String(a.fecha).localeCompare(String(b.fecha));
   });
-  descargarArchivo("historial-cigarros-" + fechaHoyISO() + ".csv", "\uFEFF" + lineas.join("\n"), "text/csv;charset=utf-8;");
+
+  if (!registros.length) {
+    msgTabRespaldo.style.display = "block";
+    msgTabRespaldo.textContent = "Aún no hay días registrados para exportar.";
+    return;
+  }
+
+  const filaEncabezado1 = ["FECHA", "Precio"];
+  const filaEncabezado2 = ["Cigarros", "Precio"];
+
+  const mapaUnidadesVendidasPorDia = registros.map(function (reg) {
+    const mapa = {};
+    (reg.ventas || []).forEach(function (v) {
+      (v.items || []).forEach(function (it) {
+        if (it.id) mapa[it.id] = (mapa[it.id] || 0) + (Number(it.cantidad) || 0);
+      });
+    });
+    return mapa;
+  });
+
+  registros.forEach(function (reg) {
+    filaEncabezado1.push(reg.fecha, "");
+    filaEncabezado2.push("Stock", "Venta");
+  });
+
+  const filasProductos = PRODUCTOS.map(function (prod) {
+    const fila = [prod.nombre, Number(prod.precio) || 0];
+    registros.forEach(function (reg, dIdx) {
+      const stockDia = reg.inventarioCierre && reg.inventarioCierre[prod.id] !== undefined
+        ? Number(reg.inventarioCierre[prod.id]) || 0
+        : "";
+      const vendidasDia = mapaUnidadesVendidasPorDia[dIdx][prod.id] || 0;
+      fila.push(stockDia, vendidasDia);
+    });
+    return fila;
+  });
+
+  const filaTotalVentas = ["TOTAL VENTAS ($)", ""];
+  const filaGastos = ["GASTOS / PEDIDOS ($)", ""];
+  const filaSaldoDia = ["SALDO FINAL DIARIO ($)", ""];
+
+  registros.forEach(function (reg) {
+    const vendido = Number(reg.totalVendido) || 0;
+    const gastos = Number(reg.totalGastos) || 0;
+    const saldoDia = reg.impactoSaldo !== undefined
+      ? Number(reg.impactoSaldo) || 0
+      : (vendido - gastos);
+
+    filaTotalVentas.push(vendido, "");
+    filaGastos.push(gastos, "");
+    filaSaldoDia.push(saldoDia, "");
+  });
+
+  const matriz = [
+    filaEncabezado1,
+    filaEncabezado2,
+    ...filasProductos,
+    [],
+    filaTotalVentas,
+    filaGastos,
+    filaSaldoDia
+  ];
+
+  const ws = XLSX.utils.aoa_to_sheet(matriz);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "Historial Cigarros");
+  XLSX.writeFile(wb, "planilla-cigarros-yasna-" + fechaHoyISO() + ".xlsx");
+
   msgTabRespaldo.style.display = "block";
-  msgTabRespaldo.textContent = "Archivo Excel (.csv) descargado.";
-});
+  msgTabRespaldo.textContent = "Planilla Excel (.xlsx) descargada.";
+}
+
+btnExportarExcel.addEventListener("click", exportarPlanillaCuadernoXlsx);
 
 btnExportarJson.addEventListener("click", function () {
   const respaldo = {
@@ -1390,6 +1457,36 @@ function renderizarHistorial() {
             "</div>";
         }
 
+        const stockCierreObj = reg.inventarioCierre && typeof reg.inventarioCierre === "object"
+          ? reg.inventarioCierre
+          : null;
+        let bloqueMoradoHtml = "";
+        if (stockCierreObj) {
+          const keyMorada = idReg + ":stock:0";
+          const expandidoStock = recuadroEditActivoKey === keyMorada;
+          const totalCajetillasDia = PRODUCTOS.reduce(function (acc, p) {
+            return acc + (Number(stockCierreObj[p.id]) || 0);
+          }, 0);
+          const detalleLineasStock = PRODUCTOS.map(function (p) {
+            const cantProd = Number(stockCierreObj[p.id]) || 0;
+            return '<li class="fila-stock-cierre-dia">' +
+              "<span>" + escaparTexto(p.nombre) + "</span>" +
+              "<strong>" + cantProd + "</strong>" +
+              "</li>";
+          }).join("");
+
+          bloqueMoradoHtml =
+            '<div class="caja-mov-color caja-mov-morada" data-mov-key="' + escaparTexto(keyMorada) + '" data-tipo="stock" data-dia-id="' + escaparTexto(idReg) + '" data-idx="0">' +
+              '<div class="fila-mov-principal">' +
+                '<span class="titulo-mov-color">Stock de cierre del día</span>' +
+                '<span class="monto-mov-color">' + totalCajetillasDia + " un.</span>" +
+              "</div>" +
+              (expandidoStock
+                ? '<ul class="lista-stock-cierre-dia">' + detalleLineasStock + "</ul>"
+                : "") +
+            "</div>";
+        }
+
         const checkedAttr = idsSeleccionados.has(idReg) ? "checked" : "";
         const checkboxHtml = modoSeleccionBorrar
           ? '<input type="checkbox" class="check-borrar-dia" data-id="' + escaparTexto(idReg) + '" ' + checkedAttr + ">"
@@ -1410,6 +1507,7 @@ function renderizarHistorial() {
             bloqueAzulHtml +
             bloqueRojoHtml +
             bloqueVerdeHtml +
+            bloqueMoradoHtml +
           "</div>" +
           "</article>";
       }).join("");
