@@ -985,3 +985,10 @@ button.boton-cant {
   background: var(--color-lila-claro);
   color: var(--color-principal-oscuro);
 }
+
+.ayuda-texto {
+  font-size: 0.84rem;
+  line-height: 1.4;
+  color: var(--color-texto-suave);
+  margin: 4px 0 8px;
+}

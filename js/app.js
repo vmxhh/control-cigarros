@@ -9,10 +9,10 @@ function formatoPesos(numero) {
 
 function escaparTexto(texto) {
   return String(texto)
-    .replace(/&/g, "&")
-    .replace(/</g, "<")
-    .replace(/>/g, ">")
-    .replace(/"/g, "");
+    .replace(/\u0026/g, "\u0026amp;")
+    .replace(/\u003C/g, "\u0026lt;")
+    .replace(/\u003E/g, "\u0026gt;")
+    .replace(/\u0022/g, "\u0026quot;");
 }
 
 function fechaHoyISO() {
@@ -1164,27 +1164,46 @@ btnCancelarEdicionDia.addEventListener("click", cerrarModalEdicionDia);
 btnGuardarEdicionDia.addEventListener("click", function () {
   if (!contextoEdicion) return;
   const registros = obtenerRegistrosDias();
-  const dia = registros.find(function (r) { return r.id === contextoEdicion.diaId; });
-  if (!dia) return;
+  const diaOrigen = registros.find(function (r) { return r.id === contextoEdicion.diaId; });
+  if (!diaOrigen) return;
 
-  if (!Array.isArray(dia.gastos)) dia.gastos = [];
-  if (!Array.isArray(dia.pedidos)) dia.pedidos = [];
+  if (!Array.isArray(diaOrigen.gastos)) diaOrigen.gastos = [];
+  if (!Array.isArray(diaOrigen.pedidos)) diaOrigen.pedidos = [];
 
-  const impactoAnterior = Number(dia.impactoSaldo) || ((Number(dia.totalVendido) || 0) - (Number(dia.totalGastos) || 0));
-  const nuevaFecha = editDiaFecha.value || dia.fecha;
+  const impactoOrigenAntes = Number(diaOrigen.impactoSaldo) || ((Number(diaOrigen.totalVendido) || 0) - (Number(diaOrigen.totalGastos) || 0));
+  const nuevaFecha = editDiaFecha.value || diaOrigen.fecha;
   const nuevoMonto = Math.max(0, Math.floor(Number(editDiaMonto.value) || 0));
+  const cambioDeDia = nuevaFecha !== diaOrigen.fecha;
+
+  const diaDestino = cambioDeDia ? buscarOCrearDia(registros, nuevaFecha) : diaOrigen;
+  const impactoDestinoAntes = cambioDeDia
+    ? (Number(diaDestino.impactoSaldo) || ((Number(diaDestino.totalVendido) || 0) - (Number(diaDestino.totalGastos) || 0)))
+    : 0;
 
   if (contextoEdicion.tipo === "venta") {
-    dia.totalVendido = nuevoMonto;
+    if (cambioDeDia) {
+      diaOrigen.totalVendido = 0;
+      diaDestino.totalVendido = (Number(diaDestino.totalVendido) || 0) + nuevoMonto;
+      if (Array.isArray(diaOrigen.ventas) && diaOrigen.ventas.length) {
+        diaDestino.ventas = diaOrigen.ventas.concat(diaDestino.ventas || []);
+        diaOrigen.ventas = [];
+      }
+    } else {
+      diaOrigen.totalVendido = nuevoMonto;
+    }
   } else if (contextoEdicion.tipo === "gasto") {
-    const gastosNormales = dia.gastos.filter(function (g) { return !g.esPedido; });
+    const gastosNormales = diaOrigen.gastos.filter(function (g) { return !g.esPedido; });
     const objetivo = gastosNormales[contextoEdicion.indice];
     if (objetivo) {
       objetivo.detalle = (editGastoNombre.value || "").trim() || "Gasto";
       objetivo.monto = nuevoMonto;
+      if (cambioDeDia) {
+        diaOrigen.gastos = diaOrigen.gastos.filter(function (g) { return g !== objetivo; });
+        diaDestino.gastos.unshift(objetivo);
+      }
     }
   } else if (contextoEdicion.tipo === "pedido") {
-    const pedidoObj = dia.pedidos[contextoEdicion.indice];
+    const pedidoObj = diaOrigen.pedidos[contextoEdicion.indice];
     if (pedidoObj) {
       const montoAnteriorPed = Number(pedidoObj.monto) || 0;
       const itemsAnteriores = pedidoObj.items || [];
@@ -1206,13 +1225,19 @@ btnGuardarEdicionDia.addEventListener("click", function () {
       pedidoObj.fecha = nuevaFecha;
       pedidoObj.items = itemsPedidoEdicion.filter(function (it) { return it.cantidad > 0; });
 
-      const gastoAsociado = dia.gastos.find(function (g) {
+      const idxGasto = diaOrigen.gastos.findIndex(function (g) {
         return g.pedidoId === pedidoObj.id || (g.esPedido && Number(g.monto) === montoAnteriorPed);
       });
+      let gastoAsociado = idxGasto >= 0 ? diaOrigen.gastos[idxGasto] : null;
+
       if (gastoAsociado) {
         gastoAsociado.monto = nuevoMonto;
+        if (cambioDeDia) {
+          diaOrigen.gastos.splice(idxGasto, 1);
+          diaDestino.gastos.unshift(gastoAsociado);
+        }
       } else if (nuevoMonto > 0) {
-        dia.gastos.unshift({
+        diaDestino.gastos.unshift({
           id: "gasto-ped-" + (pedidoObj.id || Date.now()),
           detalle: "Pedido de mercadería",
           monto: nuevoMonto,
@@ -1220,15 +1245,28 @@ btnGuardarEdicionDia.addEventListener("click", function () {
           pedidoId: pedidoObj.id
         });
       }
+
+      if (cambioDeDia) {
+        diaOrigen.pedidos.splice(contextoEdicion.indice, 1);
+        diaDestino.pedidos.unshift(pedidoObj);
+      }
     }
   }
 
-  dia.fecha = nuevaFecha;
-  recalcularTotalesDia(dia);
+  recalcularTotalesDia(diaOrigen);
+  if (cambioDeDia) recalcularTotalesDia(diaDestino);
 
-  const impactoNuevo = Number(dia.impactoSaldo) || 0;
-  guardarSaldoGlobal(obtenerSaldoGlobal() + (impactoNuevo - impactoAnterior));
-  guardarRegistrosDias(registros);
+  const registrosLimpios = registros.filter(function (d) {
+    return (Number(d.totalVendido) || 0) > 0 ||
+      (Array.isArray(d.gastos) && d.gastos.length > 0) ||
+      (Array.isArray(d.pedidos) && d.pedidos.length > 0);
+  });
+
+  const deltaOrigen = (Number(diaOrigen.impactoSaldo) || 0) - impactoOrigenAntes;
+  const deltaDestino = cambioDeDia ? ((Number(diaDestino.impactoSaldo) || 0) - impactoDestinoAntes) : 0;
+
+  guardarSaldoGlobal(obtenerSaldoGlobal() + deltaOrigen + deltaDestino);
+  guardarRegistrosDias(registrosLimpios);
 
   cargarSaldoGlobal();
   mostrarInventario();
