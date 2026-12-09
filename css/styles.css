@@ -273,16 +273,6 @@ html, body {
   color: var(--color-principal-oscuro);
 }
 
-.pill-jueves-viernes {
-  background: var(--color-lila-claro);
-  color: var(--color-principal-oscuro);
-  border: 1px solid var(--color-lila-borde);
-  border-radius: 999px;
-  padding: 3px 10px;
-  font-size: 0.74rem;
-  font-weight: 700;
-}
-
 .lista-consejos {
   list-style: none;
   display: flex;

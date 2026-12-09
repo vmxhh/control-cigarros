@@ -1,5 +1,5 @@
 /* =====================================================
-   INICIO: colores, fondo, saludo, asistente y gráfico
+   INICIO: panel unificado de mensajes y gráfico de ventas
    ===================================================== */
 :root {
   --pi-oscuro: #5b21b6;
@@ -11,34 +11,20 @@
   --pi-texto-suave: #7c6f9c;
 }
 
-/* ----- Encabezado de Inicio sobre fondo morado ----- */
 #pantalla-inicio .encabezado.saludo-inicio {
   background: transparent;
   padding-bottom: 10px;
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
 }
 
 #pantalla-inicio #saludo-tiempo.saludo-suave {
   display: block;
-  font-size: 1.05rem;
-  font-weight: 700;
-  line-height: 1.2;
-  color: #000000;
 }
 
 #pantalla-inicio #nombre-yasna.nombre-yasna {
   display: block;
-  font-size: 2rem;
-  font-weight: 900;
-  letter-spacing: -0.03em;
-  line-height: 1.05;
-  color: #000000;
-  -webkit-text-fill-color: #000000;
 }
 
-/* ----- Contenedor de los bloques nuevos ----- */
+/* ----- Contenedor de bloques de Inicio ----- */
 #bloques-inicio {
   display: flex;
   flex-direction: column;
@@ -46,7 +32,7 @@
   margin: 14px 0;
 }
 
-/* ----- Asistente de mensajes ----- */
+/* ----- Panel unificado de mensajes ----- */
 .panel-ia {
   display: flex;
   gap: 12px;
@@ -67,20 +53,21 @@
   border-radius: 14px;
   display: grid;
   place-items: center;
-  font-size: 1.4rem;
+  font-size: 1.35rem;
+  color: #ffffff;
   background: linear-gradient(135deg, var(--pi-medio), var(--pi-oscuro));
-  box-shadow: 0 6px 14px rgba(91, 33, 182, 0.3);
+  box-shadow: 0 6px 14px rgba(91, 33, 182, 0.28);
 }
 
 .panel-ia .ia-cuerpo {
   flex: 1;
   min-width: 0;
-  animation: iaEntrada 0.35s ease;
+  animation: iaEntrada 0.32s ease;
 }
 
 .panel-ia .ia-titulo {
   font-size: 0.72rem;
-  font-weight: 700;
+  font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--pi-morado);
@@ -88,8 +75,8 @@
 
 .panel-ia .ia-texto {
   margin-top: 2px;
-  font-size: 0.98rem;
-  line-height: 1.4;
+  font-size: 0.96rem;
+  line-height: 1.42;
   color: #241b3b;
 }
 
@@ -99,10 +86,25 @@
   color: #8b7fb0;
 }
 
+/* 1. Estadísticas (índigo / azul violeta) */
+.panel-ia.tipo-estadistica {
+  background: linear-gradient(135deg, #f8faff 0%, #eef2ff 100%);
+  border-color: rgba(79, 70, 229, 0.22);
+  box-shadow: 0 8px 24px rgba(79, 70, 229, 0.11);
+}
+.panel-ia.tipo-estadistica .ia-icono {
+  background: linear-gradient(135deg, #6366f1, #4338ca);
+  box-shadow: 0 6px 14px rgba(67, 56, 202, 0.28);
+}
+.panel-ia.tipo-estadistica .ia-titulo {
+  color: #4338ca;
+}
+
+/* 2. Alertas (rojo suave) */
 .panel-ia.tipo-alerta {
-  background: linear-gradient(135deg, #fffafa, #ffecec);
+  background: linear-gradient(135deg, #fffafa 0%, #ffecec 100%);
   border-color: rgba(220, 38, 38, 0.25);
-  box-shadow: 0 8px 24px rgba(220, 38, 38, 0.1);
+  box-shadow: 0 8px 24px rgba(220, 38, 38, 0.11);
 }
 .panel-ia.tipo-alerta .ia-icono {
   background: linear-gradient(135deg, #f87171, #dc2626);
@@ -112,10 +114,11 @@
   color: #b91c1c;
 }
 
+/* 3. Avisos (ámbar / dorado suave) */
 .panel-ia.tipo-aviso {
-  background: linear-gradient(135deg, #fffdf7, #fff4de);
+  background: linear-gradient(135deg, #fffdf7 0%, #fff4de 100%);
   border-color: rgba(217, 119, 6, 0.25);
-  box-shadow: 0 8px 24px rgba(217, 119, 6, 0.1);
+  box-shadow: 0 8px 24px rgba(217, 119, 6, 0.11);
 }
 .panel-ia.tipo-aviso .ia-icono {
   background: linear-gradient(135deg, #fbbf24, #d97706);
@@ -123,6 +126,34 @@
 }
 .panel-ia.tipo-aviso .ia-titulo {
   color: #b45309;
+}
+
+/* 4. Recomendaciones (esmeralda / verde suave) */
+.panel-ia.tipo-recomendacion {
+  background: linear-gradient(135deg, #f7fef9 0%, #e7f9ee 100%);
+  border-color: rgba(22, 163, 74, 0.24);
+  box-shadow: 0 8px 24px rgba(22, 163, 74, 0.11);
+}
+.panel-ia.tipo-recomendacion .ia-icono {
+  background: linear-gradient(135deg, #34d399, #15803d);
+  box-shadow: 0 6px 14px rgba(21, 128, 61, 0.28);
+}
+.panel-ia.tipo-recomendacion .ia-titulo {
+  color: #15803d;
+}
+
+/* 5. Motivación (lila / morado suave) */
+.panel-ia.tipo-motivacion {
+  background: linear-gradient(135deg, #ffffff 0%, #f5f0ff 100%);
+  border-color: rgba(124, 58, 237, 0.2);
+  box-shadow: 0 8px 24px rgba(124, 58, 237, 0.12);
+}
+.panel-ia.tipo-motivacion .ia-icono {
+  background: linear-gradient(135deg, #a78bfa, #6d28d9);
+  box-shadow: 0 6px 14px rgba(109, 40, 217, 0.28);
+}
+.panel-ia.tipo-motivacion .ia-titulo {
+  color: #6d28d9;
 }
 
 @keyframes iaEntrada {
@@ -192,6 +223,7 @@
   font-size: 0.85rem;
   color: var(--pi-texto-suave);
 }
+
 .grafico-detalle strong {
   font-size: 1.15rem;
   color: var(--pi-texto);
@@ -230,11 +262,13 @@
   padding: 8px 4px;
   text-align: center;
 }
+
 .chip-grafico span {
   display: block;
   font-size: 0.64rem;
   color: var(--pi-texto-suave);
 }
+
 .chip-grafico strong {
   display: block;
   margin-top: 2px;
@@ -246,6 +280,7 @@
 .semana-bloque {
   margin-top: 16px;
 }
+
 .semana-titulo {
   font-size: 0.9rem;
   font-weight: 700;
@@ -267,25 +302,30 @@
   justify-content: flex-end;
   gap: 3px;
 }
+
 .barra-semana .valor {
   font-size: 0.6rem;
   color: var(--pi-texto-suave);
 }
+
 .barra-semana .columna {
   width: 100%;
   max-width: 28px;
   border-radius: 8px 8px 4px 4px;
   background: linear-gradient(180deg, #c4b5fd, #a78bfa);
 }
+
 .barra-semana.mejor .columna {
   background: linear-gradient(180deg, #8b5cf6, #5b21b6);
   box-shadow: 0 4px 12px rgba(91, 33, 182, 0.35);
 }
+
 .barra-semana .dia {
   font-size: 0.7rem;
   font-weight: 600;
   color: #6d5aa8;
 }
+
 .barra-semana.mejor .dia {
   color: var(--pi-oscuro);
 }
@@ -296,11 +336,11 @@
   line-height: 1.4;
   color: var(--pi-texto-suave);
 }
+
 .semana-nota b {
   color: var(--pi-oscuro);
 }
 
-/* ----- Historial: separación entre recuadros de movimientos ----- */
 .detalle-dia .caja-mov-color + .caja-mov-color {
   margin-top: 8px;
 }

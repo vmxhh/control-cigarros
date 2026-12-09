@@ -9,10 +9,10 @@ function formatoPesos(numero) {
 
 function escaparTexto(texto) {
   return String(texto)
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
+    .replace(/&/g, "&")
+    .replace(/</g, "<")
+    .replace(/>/g, ">")
+    .replace(/"/g, "");
 }
 
 function fechaHoyISO() {
@@ -24,26 +24,18 @@ function fechaHoyISO() {
 }
 
 function actualizarSaludoSegunHora() {
-  const saludoElem = document.getElementById("saludo-tiempo");
-  const nombreElem = document.getElementById("nombre-yasna") || document.querySelector(".nombre-yasna");
-  const hora = new Date().getHours();
-
-  if (saludoElem) {
-    if (hora < 12) {
-      saludoElem.textContent = "Buenos días";
-    } else if (hora < 20) {
-      saludoElem.textContent = "Buenas tardes";
-    } else {
-      saludoElem.textContent = "Buenas noches";
-    }
-  }
-
-  if (nombreElem) {
-    nombreElem.textContent = "Yasna";
-  }
-
   if (typeof renderSaludo === "function") {
     renderSaludo();
+    return;
+  }
+  const saludoElem = document.getElementById("saludo-tiempo");
+  const nombreElem = document.getElementById("nombre-yasna");
+  const hora = new Date().getHours();
+  if (saludoElem) {
+    saludoElem.textContent = hora < 12 ? "Buenos días" : (hora < 20 ? "Buenas tardes" : "Buenas noches");
+  }
+  if (nombreElem) {
+    nombreElem.textContent = "Yasna";
   }
 }
 
@@ -102,8 +94,7 @@ function obtenerAjustesApp() {
   try {
     const raw = localStorage.getItem("ajustesApp");
     if (!raw) return defecto;
-    const parsed = JSON.parse(raw);
-    return Object.assign({}, defecto, parsed);
+    return Object.assign({}, defecto, JSON.parse(raw));
   } catch (e) {
     return defecto;
   }
@@ -133,7 +124,6 @@ function irAPantalla(indice) {
     actualizarSaludoSegunHora();
     cargarSaldoGlobal();
     mostrarInventario();
-    renderizarConsejosYasna();
   } else if (pantallaActual === 2) {
     inicializarRegistro();
   }
@@ -242,7 +232,7 @@ function recalcularTotalesDia(dia) {
   dia.impactoSaldo = vendido - totalGastos;
 }
 
-// ===== Inicio: Saldo con ojo, Pedido, Gasto, Consejos y Stock desplegable =====
+// ===== Inicio: Saldo con ojo, Pedido, Gasto y Stock desplegable =====
 let saldoOculto = false;
 const btnToggleSaldo = document.getElementById("btn-toggle-saldo");
 const saldoElem = document.getElementById("saldo-actual");
@@ -303,103 +293,6 @@ function mostrarInventario() {
       '<span class="nombre">' + escaparTexto(p.nombre) + "</span>" +
       '<span class="precio">' + formatoPesos(p.precio) + " · Stock: " + stock + avisoBajo + "</span>" +
       "</li>";
-  }).join("");
-}
-
-// ===== Consejos y recomendaciones para Yasna =====
-function renderizarConsejosYasna() {
-  const listaConsejos = document.getElementById("lista-recomendaciones-yasna");
-  if (!listaConsejos) return;
-
-  const ajustes = obtenerAjustesApp();
-  const registros = obtenerRegistrosDias().slice().sort(function (a, b) {
-    return String(b.fecha).localeCompare(String(a.fecha));
-  });
-  const inv = obtenerInventarioGuardado();
-  const mensajes = [];
-
-  // Stock bajo según umbral configurado
-  const umbral = Number(ajustes.umbralStockBajo) || 0;
-  if (umbral > 0) {
-    const bajos = PRODUCTOS.filter(function (p) {
-      return (Number(inv[p.id]) || 0) <= umbral;
-    });
-    if (bajos.length > 0 && bajos.length <= 4) {
-      mensajes.push({
-        tipo: "alerta",
-        texto: "Stock bajo en: " + bajos.map(function (b) { return b.nombre; }).join(", ") + "."
-      });
-    } else if (bajos.length > 4) {
-      mensajes.push({
-        tipo: "alerta",
-        texto: "Tienes " + bajos.length + " cigarros con stock bajo o en 0."
-      });
-    }
-  }
-
-  // Comparación semanal (últimos 7 días vs 7 días anteriores) y cigarros estrella
-  if (registros.length >= 2) {
-    const ultimos7 = registros.slice(0, 7);
-    const anteriores7 = registros.slice(7, 14);
-
-    const sumaUltimos = ultimos7.reduce(function (acc, r) { return acc + (Number(r.totalVendido) || 0); }, 0);
-    const sumaAnteriores = anteriores7.reduce(function (acc, r) { return acc + (Number(r.totalVendido) || 0); }, 0);
-
-    if (anteriores7.length > 0 && sumaAnteriores > 0) {
-      const diffPct = Math.round(((sumaUltimos - sumaAnteriores) / sumaAnteriores) * 100);
-      if (diffPct > 0) {
-        mensajes.push({
-          tipo: "positivo",
-          texto: "¡Felicidades Yasna! Tus ventas aumentaron un " + diffPct + "% respecto al periodo anterior."
-        });
-      } else if (diffPct < 0) {
-        mensajes.push({
-          tipo: "normal",
-          texto: "Yasna, esta semana bajaron un " + Math.abs(diffPct) + "% las ventas, pero no nos rendiremos: ¡la próxima semana nos irá mejor!"
-        });
-      }
-    }
-
-    // Conteo por producto en ventas registradas
-    const conteoProd = {};
-    ultimos7.forEach(function (r) {
-      (r.ventas || []).forEach(function (v) {
-        (v.items || []).forEach(function (it) {
-          conteoProd[it.nombre] = (conteoProd[it.nombre] || 0) + (Number(it.cantidad) || 0);
-        });
-      });
-    });
-
-    const ordenados = Object.keys(conteoProd).sort(function (a, b) {
-      return conteoProd[b] - conteoProd[a];
-    });
-
-    if (ordenados.length > 0) {
-      const estrella = ordenados[0];
-      mensajes.push({
-        tipo: "positivo",
-        texto: "Cigarro estrella: " + estrella + " (" + conteoProd[estrella] + " un.). Podrías considerar pedir más cantidad en el próximo pedido."
-      });
-    }
-    if (ordenados.length > 1) {
-      const menor = ordenados[ordenados.length - 1];
-      mensajes.push({
-        tipo: "normal",
-        texto: "Yasna, " + menor + " tuvo menor movimiento (" + conteoProd[menor] + " un.); quizás podrías pedir un poco menos la próxima vez."
-      });
-    }
-  }
-
-  if (!mensajes.length) {
-    mensajes.push({
-      tipo: "normal",
-      texto: "Hola Yasna, aquí te iré mostrando tus cigarros estrella y avances semanales."
-    });
-  }
-
-  listaConsejos.innerHTML = mensajes.map(function (m) {
-    const claseExtra = m.tipo === "positivo" ? " positivo" : (m.tipo === "alerta" ? " alerta" : "");
-    return '<li class="item-consejo' + claseExtra + '">' + escaparTexto(m.texto) + "</li>";
   }).join("");
 }
 
@@ -489,8 +382,7 @@ function renderizarItemsPedido() {
 
 btnAbrirPedido.addEventListener("click", function () {
   panelGasto.style.display = "none";
-  const estaAbierto = panelPedido.style.display === "block";
-  if (estaAbierto) {
+  if (panelPedido.style.display === "block") {
     panelPedido.style.display = "none";
     return;
   }
@@ -574,7 +466,6 @@ btnGuardarPedido.addEventListener("click", function () {
   guardarSaldoGlobal(obtenerSaldoGlobal() - montoPedido);
   cargarSaldoGlobal();
   mostrarInventario();
-  renderizarConsejosYasna();
 
   msgPedido.style.display = "block";
   msgPedido.textContent = "Pedido guardado y stock actualizado.";
@@ -591,8 +482,7 @@ btnGuardarPedido.addEventListener("click", function () {
 
 btnAbrirGasto.addEventListener("click", function () {
   panelPedido.style.display = "none";
-  const estaAbierto = panelGasto.style.display === "block";
-  if (estaAbierto) {
+  if (panelGasto.style.display === "block") {
     panelGasto.style.display = "none";
     return;
   }
@@ -631,7 +521,6 @@ btnGuardarGasto.addEventListener("click", function () {
 
   guardarSaldoGlobal(obtenerSaldoGlobal() - monto);
   cargarSaldoGlobal();
-  renderizarConsejosYasna();
 
   msgGasto.style.display = "block";
   msgGasto.textContent = "Gasto registrado.";
@@ -653,8 +542,8 @@ const fechaRegistroInput = document.getElementById("fecha-registro");
 const btnGuardar = document.getElementById("btn-guardar");
 const mensajeGuardado = document.getElementById("mensaje-guardado");
 
-let stockContadoHoy = {}; // { [productoId]: number | null } (null = sin tocar, mantiene stock anterior)
-let stockBaseRegistro = {}; // snapshot del inventario al abrir Registro
+let stockContadoHoy = {};
+let stockBaseRegistro = {};
 
 function obtenerStockHoyEfectivo(productoId) {
   const stockPrevio = Math.max(0, Number(stockBaseRegistro[productoId]) || 0);
@@ -809,7 +698,6 @@ btnGuardar.addEventListener("click", function () {
       });
     }
 
-    // Si se ingresó un conteo hoy (o se mantiene el stock previo), queda ese stock actual
     inv[p.id] = stockHoy;
   });
 
@@ -837,7 +725,6 @@ btnGuardar.addEventListener("click", function () {
   actualizarTotalRegistroUI();
   cargarSaldoGlobal();
   mostrarInventario();
-  renderizarConsejosYasna();
 
   mensajeGuardado.style.display = "block";
   mensajeGuardado.textContent = "Guardado con éxito";
@@ -979,7 +866,7 @@ btnGuardarStockInicial.addEventListener("click", function () {
   });
   localStorage.setItem("inventario", JSON.stringify(inv));
   mostrarInventario();
-  renderizarConsejosYasna();
+  if (typeof actualizarPanelInicio === "function") actualizarPanelInicio();
   msgTabStock.style.display = "block";
   msgTabStock.textContent = "Stock inicial guardado.";
 });
@@ -1058,7 +945,6 @@ inputRestaurarJson.addEventListener("change", function (e) {
 
       cargarSaldoGlobal();
       mostrarInventario();
-      renderizarConsejosYasna();
       renderizarHistorial();
       msgTabRespaldo.style.display = "block";
       msgTabRespaldo.textContent = "Respaldo restaurado con éxito.";
@@ -1085,7 +971,7 @@ btnGuardarAlertas.addEventListener("click", function () {
   };
   guardarAjustesApp(nuevos);
   mostrarInventario();
-  renderizarConsejosYasna();
+  if (typeof actualizarPanelInicio === "function") actualizarPanelInicio();
   msgTabAlertas.style.display = "block";
   msgTabAlertas.textContent = "Ajustes guardados.";
 });
@@ -1182,7 +1068,6 @@ btnEliminarSeleccionados.addEventListener("click", function () {
   guardarRegistrosDias(restantes);
   guardarSaldoGlobal(obtenerSaldoGlobal() - ajusteSaldo);
   cargarSaldoGlobal();
-  renderizarConsejosYasna();
 
   idsSeleccionados.clear();
   modoSeleccionBorrar = false;
@@ -1347,7 +1232,6 @@ btnGuardarEdicionDia.addEventListener("click", function () {
 
   cargarSaldoGlobal();
   mostrarInventario();
-  renderizarConsejosYasna();
   cerrarModalEdicionDia();
   renderizarHistorial();
 });
@@ -1566,10 +1450,9 @@ cargarCatalogoProductos();
 actualizarSaludoSegunHora();
 cargarSaldoGlobal();
 mostrarInventario();
-renderizarConsejosYasna();
 irAPantalla(1);
 
-// ===== Carga del panel de Inicio (estilos + saludo + mensajes + gráfico) =====
+// ===== Carga del panel de Inicio (estilos + mensajes + gráfico) =====
 (function () {
   const estilos = document.createElement("link");
   estilos.rel = "stylesheet";
@@ -1580,7 +1463,9 @@ irAPantalla(1);
   script.src = "js/panel-inicio.js";
   script.onload = function () {
     actualizarSaludoSegunHora();
-    cargarSaldoGlobal();
+    if (typeof actualizarPanelInicio === "function") {
+      actualizarPanelInicio();
+    }
   };
   document.body.appendChild(script);
 })();

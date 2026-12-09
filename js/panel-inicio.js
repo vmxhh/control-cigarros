@@ -1,20 +1,17 @@
 // ============================================================
-// Panel de Inicio: saludo, asistente de mensajes y gráfico de ventas
-// Lo carga app.js automáticamente al final.
+// Panel de Inicio: saludo, panel unificado de mensajes y gráfico
 // ============================================================
 
 const NOMBRE_USUARIA = "Yasna";
-
 const NOMBRES_DIA = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
 const NOMBRES_DIA_CORTO = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
-const ORDEN_SEMANA = [1, 2, 3, 4, 5, 6, 0]; // lunes a domingo
+const ORDEN_SEMANA = [1, 2, 3, 4, 5, 6, 0];
 
-const DIAS_AVISO_PEDIDO = 14; // días sin pedido para recordar uno
-const STOCK_BAJO = 3;         // desde cuántas unidades se considera stock bajo
-
+const DIAS_AVISO_PEDIDO = 14;
+const STOCK_BAJO = 3;
 const GRAFICO = { ancho: 320, alto: 170, margenX: 14, margenArriba: 22, margenAbajo: 26 };
 
-let rangoGrafico = 30; // 7, 30 o 0 (todo)
+let rangoGrafico = 30;
 let indiceMensaje = 0;
 let mensajesActuales = [];
 let puntosGrafico = [];
@@ -23,25 +20,13 @@ let firmaPanel = "";
 function renderSaludo() {
   const saludoElem = document.getElementById("saludo-tiempo");
   const nombreElem = document.getElementById("nombre-yasna");
-  if (!saludoElem && !nombreElem) return;
-
   const hora = new Date().getHours();
-  let saludo = "Buenas noches";
-  if (hora < 12) {
-    saludo = "Buenos días";
-  } else if (hora < 20) {
-    saludo = "Buenas tardes";
-  }
+  const saludo = hora < 12 ? "Buenos días" : (hora < 20 ? "Buenas tardes" : "Buenas noches");
 
-  if (saludoElem) {
-    saludoElem.textContent = saludo;
-  }
-  if (nombreElem) {
-    nombreElem.textContent = NOMBRE_USUARIA;
-  }
+  if (saludoElem) saludoElem.textContent = saludo;
+  if (nombreElem) nombreElem.textContent = NOMBRE_USUARIA;
 }
 
-// ===== Utilidades de fechas y números =====
 function fechaDesdeISO(iso) {
   const p = String(iso || "").split("-");
   if (p.length !== 3) return null;
@@ -52,8 +37,7 @@ function fechaDesdeISO(iso) {
 function diasEntre(isoDesde, isoHasta) {
   const a = fechaDesdeISO(isoDesde);
   const b = fechaDesdeISO(isoHasta);
-  if (!a || !b) return 0;
-  return Math.round((b - a) / 86400000);
+  return (!a || !b) ? 0 : Math.round((b - a) / 86400000);
 }
 
 function sumarDiasISO(iso, n) {
@@ -66,14 +50,12 @@ function sumarDiasISO(iso, n) {
 
 function formatoDiaMes(iso) {
   const f = fechaDesdeISO(iso);
-  if (!f) return iso;
-  return String(f.getDate()).padStart(2, "0") + "/" + String(f.getMonth() + 1).padStart(2, "0");
+  return !f ? iso : String(f.getDate()).padStart(2, "0") + "/" + String(f.getMonth() + 1).padStart(2, "0");
 }
 
 function formatoFechaCorta(iso) {
   const f = fechaDesdeISO(iso);
-  if (!f) return iso;
-  return NOMBRES_DIA_CORTO[f.getDay()] + " " + formatoDiaMes(iso);
+  return !f ? iso : NOMBRES_DIA_CORTO[f.getDay()] + " " + formatoDiaMes(iso);
 }
 
 function redondear1(n) {
@@ -99,23 +81,20 @@ function pluralDia(nombre) {
 
 function techoAgradable(valor) {
   if (valor <= 0) return 1000;
-  const exponente = Math.pow(10, Math.floor(Math.log10(valor)));
-  const fraccion = valor / exponente;
+  const exp = Math.pow(10, Math.floor(Math.log10(valor)));
+  const frac = valor / exp;
   const pasos = [1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10];
   for (let i = 0; i < pasos.length; i++) {
-    if (fraccion <= pasos[i] + 1e-9) return pasos[i] * exponente;
+    if (frac <= pasos[i] + 1e-9) return pasos[i] * exp;
   }
-  return 10 * exponente;
+  return 10 * exp;
 }
 
-// ===== Datos de ventas (SOLO ventas, no gastos) =====
-// Solo cuenta días con ventas mayores a 0, así un día con solo un pedido no baja el gráfico.
 function obtenerVentasDiarias() {
   const mapa = {};
   obtenerRegistrosDias().forEach(function (r) {
     const v = Number(r.totalVendido) || 0;
-    if (v <= 0 || !r.fecha) return;
-    mapa[r.fecha] = (mapa[r.fecha] || 0) + v;
+    if (v > 0 && r.fecha) mapa[r.fecha] = (mapa[r.fecha] || 0) + v;
   });
   return Object.keys(mapa).sort().map(function (f) {
     return { fecha: f, total: mapa[f] };
@@ -125,9 +104,7 @@ function obtenerVentasDiarias() {
 function ventasDelPeriodo(todas) {
   if (rangoGrafico === 0) return todas;
   const hoy = fechaHoyISO();
-  return todas.filter(function (v) {
-    return diasEntre(v.fecha, hoy) < rangoGrafico;
-  });
+  return todas.filter(function (v) { return diasEntre(v.fecha, hoy) < rangoGrafico; });
 }
 
 function promediosPorDiaSemana(todas) {
@@ -144,7 +121,6 @@ function promediosPorDiaSemana(todas) {
   });
 }
 
-// ===== Gráfico de evolución =====
 function seleccionarPunto(i) {
   const p = puntosGrafico[i];
   if (!p) return;
@@ -178,8 +154,8 @@ function renderGrafico() {
   if (!datos.length) {
     puntosGrafico = [];
     cont.innerHTML = '<p class="grafico-vacio">' + (todas.length
-      ? "No hay ventas en este período. Prueba con &quot;Todo&quot;."
-      : "Aún no hay ventas registradas. Cuando guardes tu primer día en Registro, aquí verás cómo evolucionan tus ventas.") + "</p>";
+      ? 'No hay ventas en este período. Prueba con "Todo".'
+      : 'Aún no hay ventas registradas. Cuando guardes tu primer día en Registro, aquí verás cómo evolucionan tus ventas.') + '</p>';
     return;
   }
 
@@ -199,10 +175,9 @@ function renderGrafico() {
       y: redondear1(G.margenArriba + altoUtil * (1 - d.total / techo))
     };
   });
+
   const primero = puntosGrafico[0];
   const ultimo = puntosGrafico[n - 1];
-
-  // Curva suave entre puntos
   let trazo = "M" + primero.x + "," + primero.y;
   for (let i = 1; i < n; i++) {
     const a = puntosGrafico[i - 1];
@@ -235,49 +210,36 @@ function renderGrafico() {
 
   const areaSvg = n > 1 ? '<path d="' + areaTrazo + '" fill="url(#gv-area)"/>' : "";
   const lineaSvg = n > 1 ? '<path class="g-linea" d="' + trazo + '" stroke="url(#gv-linea)"/>' : "";
-
-  let puntosSvg = "";
-  if (n <= 31) {
-    puntosSvg = puntosGrafico.map(function (p) {
-      return '<circle class="g-punto" cx="' + p.x + '" cy="' + p.y + '" r="2.6"/>';
-    }).join("");
-  }
-
+  const puntosSvg = n <= 31
+    ? puntosGrafico.map(function (p) { return '<circle class="g-punto" cx="' + p.x + '" cy="' + p.y + '" r="2.6"/>'; }).join("")
+    : "";
   const guia = '<line id="g-guia" class="g-guia" x1="' + ultimo.x + '" y1="' + G.margenArriba + '" x2="' + ultimo.x + '" y2="' + yBase + '"/>';
   const marcador = '<circle id="g-marcador" class="g-marcador" cx="' + ultimo.x + '" cy="' + ultimo.y + '" r="5.5"/>';
 
-  let indicesEtiqueta = [];
-  if (n <= 7) {
-    for (let i = 0; i < n; i++) indicesEtiqueta.push(i);
-  } else {
-    indicesEtiqueta = [0, Math.round((n - 1) / 2), n - 1];
-  }
+  const indicesEtiqueta = n <= 7
+    ? puntosGrafico.map(function (_, i) { return i; })
+    : [0, Math.round((n - 1) / 2), n - 1];
+
   const etiquetasX = indicesEtiqueta.map(function (i) {
     const p = puntosGrafico[i];
-    let ancla = "middle";
-    if (n > 1 && i === 0) ancla = "start";
-    else if (n > 1 && i === n - 1) ancla = "end";
+    const ancla = n > 1 && i === 0 ? "start" : (n > 1 && i === n - 1 ? "end" : "middle");
     return '<text class="g-eje" text-anchor="' + ancla + '" x="' + p.x + '" y="' + (G.alto - 8) + '">' + formatoDiaMes(p.fecha) + "</text>";
   }).join("");
 
-  // Resumen del período
   const total = datos.reduce(function (acc, d) { return acc + d.total; }, 0);
   const promedio = Math.round(total / n);
   const mejor = datos.reduce(function (m, d) { return d.total > m.total ? d : m; }, datos[0]);
 
-  function chip(etiqueta, valor) {
-    return '<div class="chip-grafico"><span>' + etiqueta + "</span><strong>" + valor + "</strong></div>";
-  }
   const chips = '<div class="chips-grafico">' +
-    chip("Total", abreviarPesos(total)) +
-    chip("Promedio por día", abreviarPesos(promedio)) +
-    chip("Mejor día", formatoDiaMes(mejor.fecha) + " · " + abreviarPesos(mejor.total)) +
+    '<div class="chip-grafico"><span>Total</span><strong>' + abreviarPesos(total) + "</strong></div>" +
+    '<div class="chip-grafico"><span>Promedio por día</span><strong>' + abreviarPesos(promedio) + "</strong></div>" +
+    '<div class="chip-grafico"><span>Mejor día</span><strong>' + formatoDiaMes(mejor.fecha) + " · " + abreviarPesos(mejor.total) + "</strong></div>" +
     "</div>";
 
-  // Qué día de la semana se vende más (usa todo el historial)
   const prom = promediosPorDiaSemana(todas);
   const mayor = prom.reduce(function (m, p) { return p.promedio > m.promedio ? p : m; }, prom[0]);
-  let semanaHtml = "";
+  let semanaHtml = '<p class="semana-nota">Cuando tengas más días registrados, aquí verás qué día de la semana se vende más.</p>';
+
   if (todas.length >= 2 && mayor.promedio > 0) {
     const barras = ORDEN_SEMANA.map(function (dia) {
       const p = prom[dia];
@@ -288,6 +250,7 @@ function renderGrafico() {
         '<span class="dia">' + NOMBRES_DIA_CORTO[dia] + "</span>" +
         "</div>";
     }).join("");
+
     semanaHtml =
       '<div class="semana-bloque">' +
         '<div class="semana-titulo">¿Qué día se vende más?</div>' +
@@ -296,8 +259,6 @@ function renderGrafico() {
         formatoPesos(Math.round(mayor.promedio)) + " en promedio. Según " + todas.length + " días registrados" +
         (todas.length < 7 ? " (aún son pocos datos, mientras más días anotes, más confiable)." : ".") + "</p>" +
       "</div>";
-  } else {
-    semanaHtml = '<p class="semana-nota">Cuando tengas más días registrados, aquí verás qué día de la semana se vende más.</p>';
   }
 
   cont.innerHTML =
@@ -327,21 +288,37 @@ function renderGrafico() {
   seleccionarPunto(n - 1);
 }
 
-// ===== Asistente de mensajes (funciona con reglas, sin internet) =====
-const MENSAJES_ANIMO = [
-  { icono: "💜", titulo: "Para ti", texto: "Cada cajetilla cuenta. Tu negocio avanza día a día, ¡y se nota!" },
-  { icono: "🌟", titulo: "Buen trabajo", texto: "Llevar las cuentas al día es la mitad del éxito. ¡Vas muy bien!" },
-  { icono: "☕", titulo: "Buen día", texto: "Un cafecito, una sonrisa y a vender. ¡Que sea un gran día!" },
-  { icono: "🚀", titulo: "Ánimo", texto: "Los números ordenados de hoy son las buenas decisiones de mañana." },
-  { icono: "🌸", titulo: "Un respiro", texto: "Acuérdate de descansar un ratito en el día. Trabajas mucho y lo mereces." },
-  { icono: "💪", titulo: "Constancia", texto: "Cada día registrado es un paso más hacia un negocio más ordenado." },
-  { icono: "✨", titulo: "Para hoy", texto: "Hoy es un buen día para vender y para sonreír." },
-  { icono: "🍀", titulo: "Clientes", texto: "Los clientes de siempre son un tesoro. Un saludo amable hace la diferencia." },
-  { icono: "🧮", titulo: "Dato útil", texto: "Anotar todo a diario evita que los números se escapen. ¡Sigue así!" },
-  { icono: "🌈", titulo: "Ánimo", texto: "Después de un día lento viene uno mejor. ¡Arriba!" },
-  { icono: "🎯", titulo: "Meta del día", texto: "Dejar todo anotado antes de cerrar. ¡Tú puedes!" }
+const MENSAJES_MOTIVACION = [
+  { icono: "💜", titulo: "Motivación", texto: "Cada cajetilla cuenta. Tu negocio avanza día a día, ¡y se nota!" },
+  { icono: "🌟", titulo: "Motivación", texto: "Llevar las cuentas al día es la mitad del éxito. ¡Vas muy bien!" },
+  { icono: "☕", titulo: "Motivación", texto: "Un cafecito, una sonrisa y a vender. ¡Que sea un gran día!" },
+  { icono: "🚀", titulo: "Motivación", texto: "Los números ordenados de hoy son las buenas decisiones de mañana." },
+  { icono: "🌸", titulo: "Motivación", texto: "Acuérdate de descansar un ratito en el día. Trabajas mucho y lo mereces." },
+  { icono: "💪", titulo: "Motivación", texto: "Cada día registrado es un paso más hacia un negocio más ordenado." },
+  { icono: "✨", titulo: "Motivación", texto: "Hoy es un buen día para vender y para sonreír." },
+  { icono: "🍀", titulo: "Motivación", texto: "Los clientes de siempre son un tesoro. Un saludo amable hace la diferencia." },
+  { icono: "🧮", titulo: "Motivación", texto: "Anotar todo a diario evita que los números se escapen. ¡Sigue así!" },
+  { icono: "🌈", titulo: "Motivación", texto: "Después de un día lento viene uno mejor. ¡Arriba!" },
+  { icono: "🎯", titulo: "Motivación", texto: "Dejar todo anotado antes de cerrar. ¡Tú puedes!" }
 ];
 
+function acumularVentasPorRango(registros, hoy, minDias, maxDias) {
+  const mapa = {};
+  registros.forEach(function (r) {
+    const d = diasEntre(r.fecha, hoy);
+    if (d >= minDias && d <= maxDias) {
+      (r.ventas || []).forEach(function (v) {
+        (v.items || []).forEach(function (it) {
+          mapa[it.nombre] = (mapa[it.nombre] || 0) + (Number(it.cantidad) || 0);
+        });
+      });
+    }
+  });
+  return mapa;
+}
+
+// Orden de prioridad solicitado:
+// 1: estadistica | 2: alerta | 3: aviso | 4: recomendacion | 5: motivacion
 function construirMensajes() {
   const lista = [];
   function agregar(orden, tipo, icono, titulo, texto) {
@@ -356,18 +333,101 @@ function construirMensajes() {
   const registros = obtenerRegistrosDias();
   const inv = obtenerInventarioGuardado();
   const saldo = obtenerSaldoGlobal();
+  const ajustesApp = typeof obtenerAjustesApp === "function"
+    ? obtenerAjustesApp()
+    : { umbralStockBajo: STOCK_BAJO, recordarJueves: true, recordarViernes: true };
+  const umbralStock = ajustesApp.umbralStockBajo !== undefined ? Number(ajustesApp.umbralStockBajo) : STOCK_BAJO;
 
   const mapaVentas = {};
   todas.forEach(function (v) { mapaVentas[v.fecha] = v.total; });
 
-// --- Avisos programados (miércoles, jueves y viernes) + stock y pedidos ---
-  const ajustesApp = typeof obtenerAjustesApp === "function"
-    ? obtenerAjustesApp()
-    : { umbralStockBajo: STOCK_BAJO, recordarJueves: true, recordarViernes: true };
-  const umbralStock = ajustesApp.umbralStockBajo !== undefined
-    ? Number(ajustesApp.umbralStockBajo)
-    : STOCK_BAJO;
+  // ----- 1. ESTADÍSTICAS -----
+  const semanaActual = todas.filter(function (v) { const d = diasEntre(v.fecha, hoy); return d >= 0 && d <= 6; });
+  const semanaAnterior = todas.filter(function (v) { const d = diasEntre(v.fecha, hoy); return d >= 7 && d <= 13; });
+  const totalActual = semanaActual.reduce(function (a, v) { return a + v.total; }, 0);
+  const totalAnterior = semanaAnterior.reduce(function (a, v) { return a + v.total; }, 0);
 
+  if (totalActual > 0) {
+    let texto = "En los últimos 7 días vendiste " + formatoPesos(totalActual) + ".";
+    if (totalAnterior > 0) {
+      const pct = Math.round(Math.abs(totalActual - totalAnterior) / totalAnterior * 100);
+      texto += pct === 0
+        ? " Es casi igual que los 7 días anteriores."
+        : " Eso es un " + pct + "% " + (totalActual > totalAnterior ? "más" : "menos") + " que los 7 días anteriores.";
+    }
+    const mejorSemana = semanaActual.reduce(function (m, v) { return v.total > m.total ? v : m; }, semanaActual[0]);
+    texto += " Tu mejor día fue " + formatoFechaCorta(mejorSemana.fecha) + ".";
+    agregar(1, "estadistica", "📊", "Estadística · Resumen semanal", texto);
+  }
+
+  if (mapaVentas[hoy]) {
+    const mismosDias = todas.filter(function (v) {
+      const f = fechaDesdeISO(v.fecha);
+      return v.fecha !== hoy && f && f.getDay() === diaHoy;
+    });
+    if (mismosDias.length >= 3) {
+      const prom = mismosDias.reduce(function (a, v) { return a + v.total; }, 0) / mismosDias.length;
+      const razon = mapaVentas[hoy] / prom;
+      if (razon >= 1.3) {
+        agregar(1, "estadistica", "📈", "Estadística · Día destacado",
+          "Hoy vendiste más de lo normal para un " + NOMBRES_DIA[diaHoy].toLowerCase() + " (promedio " + formatoPesos(Math.round(prom)) + ").");
+      } else if (razon <= 0.6) {
+        agregar(1, "estadistica", "📉", "Estadística · Día tranquilo",
+          "Hoy las ventas están bajo lo habitual para un " + NOMBRES_DIA[diaHoy].toLowerCase() + " (promedio " + formatoPesos(Math.round(prom)) + ").");
+      }
+    }
+  }
+
+  const promSemana = promediosPorDiaSemana(todas)[diaHoy];
+  if (promSemana.cantidad >= 2) {
+    agregar(1, "estadistica", "📅", "Estadística · " + NOMBRES_DIA[diaHoy],
+      "Los " + pluralDia(NOMBRES_DIA[diaHoy]) + " vendes en promedio " + formatoPesos(Math.round(promSemana.promedio)) + ".");
+  }
+
+  let cursor = mapaVentas[hoy] ? hoy : sumarDiasISO(hoy, -1);
+  let racha = 0;
+  while (mapaVentas[cursor]) {
+    racha++;
+    cursor = sumarDiasISO(cursor, -1);
+  }
+  if (racha >= 3) {
+    agregar(1, "estadistica", "🔥", "Estadística · Racha activa",
+      "Llevas " + racha + " días seguidos con ventas anotadas. ¡Excelente constancia!");
+  }
+
+  if (todas.length >= 5) {
+    const record = todas.reduce(function (m, v) { return v.total > m.total ? v : m; }, todas[0]);
+    agregar(1, "estadistica", "🏆", "Estadística · Récord", record.fecha === hoy
+      ? "Hoy es tu mejor día registrado: " + formatoPesos(record.total) + ". ¡Felicitaciones!"
+      : "Tu mejor día registrado fue " + formatoFechaCorta(record.fecha) + " con " + formatoPesos(record.total) + ".");
+  }
+
+  // ----- 2. ALERTAS -----
+  if (saldo < 0) {
+    agregar(2, "alerta", "🚨", "Alerta · Saldo negativo",
+      "Tu saldo está en negativo (" + formatoPesos(saldo) + "). Revisa si falta anotar alguna venta o si hay un gasto o pedido mal ingresado.");
+  }
+
+  if (todas.length > 0 && hora >= 20 && !mapaVentas[hoy]) {
+    agregar(2, "alerta", "⏰", "Alerta · Cierre pendiente",
+      "Todavía no hay ventas anotadas hoy. Cuando cierres el día, ingrésalas en Registro.");
+  }
+
+  if (todas.length > 0) {
+    const primera = todas[0].fecha;
+    const faltantes = [];
+    for (let i = 1; i <= 6; i++) {
+      const f = sumarDiasISO(hoy, -i);
+      if (f > primera && !mapaVentas[f]) faltantes.push(f);
+    }
+    if (faltantes.length) {
+      const nombres = faltantes.slice(0, 3).reverse().map(formatoFechaCorta).join(", ");
+      agregar(2, "alerta", "⚠️", "Alerta · Días sin registro",
+        "No hay ventas registradas en: " + nombres + ". Si ese día no abriste, puedes ignorar este aviso.");
+    }
+  }
+
+  // ----- 3. AVISOS -----
   const hayStock = Object.keys(inv).some(function (id) { return Number(inv[id]) > 0; });
   const vendidosRecientes = new Set();
   registros.forEach(function (r) {
@@ -385,104 +445,37 @@ function construirMensajes() {
       })
     : [];
 
-  // Conteo de ventas por producto: últimos 7 días vs 7 días anteriores
-  const ventasUltimos7 = {};
-  const ventasAnteriores7 = {};
-  registros.forEach(function (r) {
-    const d = diasEntre(r.fecha, hoy);
-    if (d >= 0 && d <= 6) {
-      (r.ventas || []).forEach(function (v) {
-        (v.items || []).forEach(function (it) {
-          ventasUltimos7[it.nombre] = (ventasUltimos7[it.nombre] || 0) + (Number(it.cantidad) || 0);
-        });
-      });
-    } else if (d >= 7 && d <= 13) {
-      (r.ventas || []).forEach(function (v) {
-        (v.items || []).forEach(function (it) {
-          ventasAnteriores7[it.nombre] = (ventasAnteriores7[it.nombre] || 0) + (Number(it.cantidad) || 0);
-        });
-      });
-    }
-  });
-
-  const nombresAnalizados = new Set(Object.keys(ventasUltimos7).concat(Object.keys(ventasAnteriores7)));
-  const subieronProd = [];
-  const bajaronProd = [];
-  nombresAnalizados.forEach(function (nombre) {
-    const act = ventasUltimos7[nombre] || 0;
-    const ant = ventasAnteriores7[nombre] || 0;
-    if (act > ant && act > 0) subieronProd.push({ nombre: nombre, act: act, ant: ant });
-    if (act < ant) bajaronProd.push({ nombre: nombre, act: act, ant: ant });
-  });
-  subieronProd.sort(function (a, b) { return (b.act - b.ant) - (a.act - a.ant); });
-  bajaronProd.sort(function (a, b) { return (b.ant - b.act) - (a.ant - a.act); });
-
   const pedidoRegistradoHoy = registros.some(function (r) {
     return (r.pedidos || []).some(function (p) { return (p.fecha || r.fecha) === hoy; });
   });
 
-  // Miércoles (diaHoy === 3)
   if (diaHoy === 3 && ajustesApp.recordarJueves !== false) {
-    agregar(1, "aviso", "🗓️", "Recordatorio para mañana",
+    agregar(3, "aviso", "🗓️", "Aviso · Mañana jueves",
       "Hola Yasna, mañana jueves toca hacer pedido. Aprovecha de revisar qué cajetillas están faltando.");
   }
 
-  // Jueves (diaHoy === 4)
   if (diaHoy === 4 && ajustesApp.recordarJueves !== false) {
-    let textoJueves = pedidoRegistradoHoy
-      ? "Ya registraste un pedido hoy, ¡excelente! "
-      : "¿Ya hiciste el pedido de hoy? ";
-
-    const detallesJueves = [];
-    if (bajos.length) {
-      const listaBajos = bajos.slice(0, 4).map(function (p) {
-        const s = Number(inv[p.id]) || 0;
-        return p.nombre + (s === 0 ? " (agotado)" : " (" + s + ")");
-      }).join(", ");
-      detallesJueves.push("tienes stock bajo en " + listaBajos);
-    }
-    if (subieronProd.length) {
-      const listaSub = subieronProd.slice(0, 2).map(function (x) {
-        return x.nombre + " (" + x.act + " un.)";
-      }).join(" y ");
-      detallesJueves.push("subieron las ventas de " + listaSub);
-    }
-    if (bajaronProd.length) {
-      const listaBaj = bajaronProd.slice(0, 2).map(function (x) {
-        return x.nombre + " (" + x.act + " un.)";
-      }).join(" y ");
-      detallesJueves.push("bajaron un poco " + listaBaj);
-    }
-
-    if (detallesJueves.length) {
-      textoJueves += "Para ayudarte a pedir: " + detallesJueves.join("; ") + ".";
-    } else {
-      textoJueves += "Revisa tu stock antes de enviar el pedido para que no falte nada.";
-    }
-
-    agregar(1, "aviso", "🛒", "Día de pedido (jueves)", textoJueves);
+    agregar(3, "aviso", "🛒", "Aviso · Día de pedido", pedidoRegistradoHoy
+      ? "Ya registraste un pedido hoy, ¡excelente!"
+      : "¿Ya hiciste el pedido de hoy? Revisa tu stock y las marcas con más movimiento antes de enviar.");
   }
 
-  // Viernes (diaHoy === 5)
   if (diaHoy === 5 && ajustesApp.recordarViernes !== false) {
-    const textoViernes = pedidoRegistradoHoy
+    agregar(3, "aviso", "📦", "Aviso · Llegada de pedido", pedidoRegistradoHoy
       ? "¡Qué bien! Ya ingresaste el pedido de hoy y tu stock quedó actualizado."
-      : "¿Lista para ingresar el pedido de hoy? Cuando llegue, anótalo en Nuevo pedido para sumar el stock.";
-    agregar(1, "aviso", "📦", "Llegada de pedido (viernes)", textoViernes);
+      : "¿Lista para ingresar el pedido de hoy? Cuando llegue, anótalo en Nuevo pedido para sumar el stock.");
   }
 
-  if (hayStock) {
-    if (bajos.length) {
-      const partes = bajos.slice(0, 5).map(function (p) {
-        const s = Number(inv[p.id]) || 0;
-        return p.nombre + (s === 0 ? " (agotado)" : " (" + s + ")");
-      });
-      agregar(1, "aviso", "📦", "Stock bajo",
-        "Quedan pocas unidades de: " + partes.join(", ") + (bajos.length > 5 ? " y " + (bajos.length - 5) + " más" : "") + ".");
-    }
-  } else if (todas.length > 0) {
-    agregar(1, "aviso", "📦", "Falta cargar el stock",
-      "Todavía no hay stock cargado en la app, por eso el inventario aparece en 0. Puedes cargarlo registrando un pedido con las cajetillas que tienes.");
+  if (hayStock && bajos.length) {
+    const partes = bajos.slice(0, 5).map(function (p) {
+      const s = Number(inv[p.id]) || 0;
+      return p.nombre + (s === 0 ? " (agotado)" : " (" + s + ")");
+    });
+    agregar(3, "aviso", "🔔", "Aviso · Stock bajo",
+      "Quedan pocas unidades de: " + partes.join(", ") + (bajos.length > 5 ? " y " + (bajos.length - 5) + " más" : "") + ".");
+  } else if (!hayStock && todas.length > 0) {
+    agregar(3, "aviso", "📦", "Aviso · Inventario en 0",
+      "Todavía no hay stock cargado en la app. Puedes cargarlo registrando un pedido o desde Menú y ajustes > Stock inicial.");
   }
 
   let ultimoPedido = null;
@@ -492,99 +485,67 @@ function construirMensajes() {
       if (f && (!ultimoPedido || f > ultimoPedido)) ultimoPedido = f;
     });
   });
+
   if (ultimoPedido) {
     const dias = diasEntre(ultimoPedido, hoy);
     if (dias >= DIAS_AVISO_PEDIDO) {
-      agregar(1, "aviso", "🛒", "Hora de pensar en un pedido",
+      agregar(3, "aviso", "🛒", "Aviso · Tiempo sin pedido",
         "Hace " + dias + " días que no registras un pedido. Revisa el stock y anota lo que necesites.");
     }
   } else if (todas.length > 0) {
-    agregar(1, "aviso", "🛒", "Pedidos",
-      "Aún no hay pedidos registrados en la app. Cuando llegue mercadería, anótala como pedido para que el stock quede al día.");
+    agregar(3, "aviso", "🛒", "Aviso · Sin pedidos aún",
+      "Aún no hay pedidos registrados en la app. Cuando llegue mercadería, anótala en Nuevo pedido.");
   }
 
   if (ahora.getMonth() === 11) {
-    agregar(1, "aviso", "🎄", "Se vienen las fiestas",
-      "En diciembre suele haber más movimiento. Es un buen momento para revisar el stock con tiempo.");
+    agregar(3, "aviso", "🎄", "Aviso · Temporada de fiestas",
+      "En diciembre suele haber más movimiento. Es buen momento para revisar el stock con tiempo.");
   }
 
-  // --- Información ---
-  const sumaRango = function (desde, hasta) {
-    return todas.filter(function (v) {
-      const d = diasEntre(v.fecha, hoy);
-      return d >= desde && d <= hasta;
-    });
-  };
-  const semanaActual = sumaRango(0, 6);
-  const semanaAnterior = sumaRango(7, 13);
-  const totalActual = semanaActual.reduce(function (a, v) { return a + v.total; }, 0);
-  const totalAnterior = semanaAnterior.reduce(function (a, v) { return a + v.total; }, 0);
-  if (totalActual > 0) {
-    let texto = "En los últimos 7 días vendiste " + formatoPesos(totalActual) + ".";
-    if (totalAnterior > 0) {
-      const pct = Math.round(Math.abs(totalActual - totalAnterior) / totalAnterior * 100);
-      if (pct === 0) {
-        texto += " Es casi igual que los 7 días anteriores.";
-      } else {
-        texto += " Eso es un " + pct + "% " + (totalActual > totalAnterior ? "más" : "menos") + " que los 7 días anteriores.";
-      }
-    }
-    const mejorSemana = semanaActual.reduce(function (m, v) { return v.total > m.total ? v : m; }, semanaActual[0]);
-    texto += " Tu mejor día fue " + formatoFechaCorta(mejorSemana.fecha) + ".";
-    agregar(2, "info", "📊", "Resumen de la semana", texto);
+  // ----- 4. RECOMENDACIONES -----
+  const vAct = acumularVentasPorRango(registros, hoy, 0, 6);
+  const vAnt = acumularVentasPorRango(registros, hoy, 7, 13);
+  const ordenadosAct = Object.keys(vAct).sort(function (a, b) { return vAct[b] - vAct[a]; });
+
+  if (ordenadosAct.length > 0) {
+    const estrella = ordenadosAct[0];
+    agregar(4, "recomendacion", "💡", "Recomendación · Cigarro estrella",
+      estrella + " lidera los últimos 7 días con " + vAct[estrella] + " un. Considera pedir más cantidad en tu próximo pedido.");
   }
 
-  if (mapaVentas[hoy]) {
-    const mismosDias = todas.filter(function (v) {
-      const f = fechaDesdeISO(v.fecha);
-      return v.fecha !== hoy && f && f.getDay() === diaHoy;
-    });
-    if (mismosDias.length >= 3) {
-      const prom = mismosDias.reduce(function (a, v) { return a + v.total; }, 0) / mismosDias.length;
-      const razon = mapaVentas[hoy] / prom;
-      if (razon >= 1.3) {
-        agregar(2, "info", "🎉", "¡Buen día de ventas!",
-          "Hoy vendiste más de lo normal para un " + NOMBRES_DIA[diaHoy].toLowerCase() + " (promedio " + formatoPesos(Math.round(prom)) + ").");
-      } else if (razon <= 0.6) {
-        agregar(2, "info", "🌤️", "Un día más tranquilo",
-          "Hoy las ventas están bajo lo habitual para un " + NOMBRES_DIA[diaHoy].toLowerCase() + " (promedio " + formatoPesos(Math.round(prom)) + "). Pasa en los mejores negocios.");
-      }
-    }
+  if (ordenadosAct.length > 1) {
+    const menor = ordenadosAct[ordenadosAct.length - 1];
+    agregar(4, "recomendacion", "🌿", "Recomendación · Menor rotación",
+      menor + " tuvo menor movimiento (" + vAct[menor] + " un.) esta semana; quizás convenga pedir un poco menos.");
   }
 
-  const promSemana = promediosPorDiaSemana(todas)[diaHoy];
-  if (promSemana.cantidad >= 2) {
-    agregar(2, "info", "📅", "Hoy es " + NOMBRES_DIA[diaHoy].toLowerCase(),
-      "Los " + pluralDia(NOMBRES_DIA[diaHoy]) + " vendes en promedio " + formatoPesos(Math.round(promSemana.promedio)) + ".");
+  const nombresProd = new Set(Object.keys(vAct).concat(Object.keys(vAnt)));
+  const subieron = [];
+  const bajaron = [];
+  nombresProd.forEach(function (nombre) {
+    const act = vAct[nombre] || 0;
+    const ant = vAnt[nombre] || 0;
+    if (act > ant && act > 0) subieron.push({ nombre: nombre, act: act, diff: act - ant });
+    if (act < ant) bajaron.push({ nombre: nombre, act: act, diff: ant - act });
+  });
+  subieron.sort(function (a, b) { return b.diff - a.diff; });
+  bajaron.sort(function (a, b) { return b.diff - a.diff; });
+
+  if (subieron.length) {
+    agregar(4, "recomendacion", "📌", "Recomendación · En alza",
+      "Subieron las ventas de " + subieron.slice(0, 2).map(function (x) { return x.nombre + " (" + x.act + " un.)"; }).join(" y ") + ". Asegura su stock.");
+  }
+  if (bajaron.length) {
+    agregar(4, "recomendacion", "📝", "Recomendación · Ajuste de compra",
+      "Bajaron respecto a la semana pasada: " + bajaron.slice(0, 2).map(function (x) { return x.nombre + " (" + x.act + " un.)"; }).join(" y ") + ". Evalúa ajustar su pedido.");
   }
 
-  let cursor = mapaVentas[hoy] ? hoy : sumarDiasISO(hoy, -1);
-  let racha = 0;
-  while (mapaVentas[cursor]) {
-    racha++;
-    cursor = sumarDiasISO(cursor, -1);
-  }
-  if (racha >= 3) {
-    agregar(2, "info", "🔥", "Racha de " + racha + " días",
-      "Llevas " + racha + " días seguidos con ventas anotadas. ¡Excelente constancia!");
-  }
-
-  if (todas.length >= 5) {
-    const record = todas.reduce(function (m, v) { return v.total > m.total ? v : m; }, todas[0]);
-    if (record.fecha === hoy) {
-      agregar(2, "info", "🏆", "¡Récord!", "Hoy es tu mejor día registrado: " + formatoPesos(record.total) + ". ¡Felicitaciones!");
-    } else {
-      agregar(2, "info", "🏆", "Tu mejor día",
-        "Tu mejor día registrado fue " + formatoFechaCorta(record.fecha) + " con " + formatoPesos(record.total) + ".");
-    }
-  }
-
-  // --- Ánimo (siempre hay al menos uno) ---
+  // ----- 5. MOTIVACIÓN -----
   const diaDelAnio = Math.floor((ahora - new Date(ahora.getFullYear(), 0, 0)) / 86400000);
-  const a1 = MENSAJES_ANIMO[diaDelAnio % MENSAJES_ANIMO.length];
-  const a2 = MENSAJES_ANIMO[(diaDelAnio + 5) % MENSAJES_ANIMO.length];
-  agregar(3, "animo", a1.icono, a1.titulo, a1.texto);
-  if (a2 !== a1) agregar(3, "animo", a2.icono, a2.titulo, a2.texto);
+  const m1 = MENSAJES_MOTIVACION[diaDelAnio % MENSAJES_MOTIVACION.length];
+  const m2 = MENSAJES_MOTIVACION[(diaDelAnio + 5) % MENSAJES_MOTIVACION.length];
+  agregar(5, "motivacion", m1.icono, m1.titulo, m1.texto);
+  if (m2 !== m1) agregar(5, "motivacion", m2.icono, m2.titulo, m2.texto);
 
   lista.sort(function (a, b) { return a.orden - b.orden; });
   return lista;
@@ -601,29 +562,19 @@ function renderMensaje() {
     '<div class="ia-cuerpo">' +
       '<div class="ia-titulo">' + escaparTexto(m.titulo) + "</div>" +
       '<div class="ia-texto">' + escaparTexto(m.texto) + "</div>" +
-      '<div class="ia-pie">Toca para ver otro mensaje · ' + (indiceMensaje + 1) + "/" + mensajesActuales.length + "</div>" +
+      '<div class="ia-pie">Toca para ver el siguiente mensaje · ' + (indiceMensaje + 1) + "/" + mensajesActuales.length + "</div>" +
     "</div>";
 }
 
-// ===== Inserta los bloques arriba del apartado de Stock =====
 function asegurarBloquesInicio() {
   if (document.getElementById("bloques-inicio")) return true;
-
-  const botonStock = document.getElementById("btn-toggle-stock");
-  const saldo = document.getElementById("saldo-actual");
-  if (!botonStock || !saldo) return false;
-
-  // Sube desde el botón de Stock hasta el bloque que está al mismo nivel que el saldo
-  let ancla = botonStock;
-  while (ancla.parentElement && !ancla.parentElement.contains(saldo)) {
-    ancla = ancla.parentElement;
-  }
-  if (!ancla.parentElement) return false;
+  const bloqueStock = document.querySelector("#pantalla-inicio .bloque-stock-desplegable");
+  if (!bloqueStock || !bloqueStock.parentElement) return false;
 
   const bloques = document.createElement("div");
   bloques.id = "bloques-inicio";
   bloques.innerHTML =
-    '<section class="panel-ia tipo-animo" id="panel-ia" role="button" tabindex="0" aria-label="Mensaje para ti"></section>' +
+    '<section class="panel-ia tipo-motivacion" id="panel-ia" role="button" tabindex="0" aria-label="Panel de mensajes"></section>' +
     '<section class="panel-grafico" id="panel-grafico">' +
       '<div class="grafico-cabecera">' +
         "<div>" +
@@ -638,7 +589,8 @@ function asegurarBloquesInicio() {
       "</div>" +
       '<div id="grafico-contenido"></div>' +
     "</section>";
-  ancla.parentElement.insertBefore(bloques, ancla);
+
+  bloqueStock.parentElement.insertBefore(bloques, bloqueStock);
 
   document.getElementById("panel-ia").addEventListener("click", function () {
     indiceMensaje = (indiceMensaje + 1) % Math.max(1, mensajesActuales.length);
@@ -655,7 +607,6 @@ function asegurarBloquesInicio() {
   return true;
 }
 
-// ===== Se llama desde app.js cada vez que cambia algo en Inicio =====
 function actualizarPanelInicio() {
   renderSaludo();
   if (!asegurarBloquesInicio()) return;
