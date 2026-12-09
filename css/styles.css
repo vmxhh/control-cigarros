@@ -88,26 +88,32 @@ html, body {
 }
 
 .saludo-suave {
-  font-size: 0.92rem;
-  color: var(--color-texto-suave);
-  font-weight: 500;
+  font-size: 1.05rem;
+  color: #ffffff;
+  font-weight: 600;
+  line-height: 1.15;
 }
 
 .nombre-yasna {
-  font-size: 1.7rem;
-  font-weight: 800;
-  color: var(--color-texto);
-  letter-spacing: -0.02em;
+  font-size: 2.35rem;
+  font-weight: 900;
+  color: #ffffff;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  margin-top: 2px;
 }
 
-.insignia-lila {
-  background: var(--color-lila-claro);
-  color: var(--color-principal-oscuro);
-  border: 1px solid var(--color-lila-borde);
-  padding: 6px 12px;
-  border-radius: 999px;
-  font-size: 0.78rem;
-  font-weight: 700;
+.btn-hamburguesa {
+  background: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 14px;
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
 }
 
 .encabezado-con-accion {
@@ -239,6 +245,68 @@ html, body {
   box-shadow: 0 8px 18px rgba(225, 29, 72, 0.22);
 }
 
+/* ===== Consejos y mensajes para Yasna ===== */
+.tarjeta-consejos {
+  background: var(--color-tarjeta);
+  border: 1px solid var(--color-borde);
+  border-radius: 18px;
+  padding: 14px 16px;
+  margin-bottom: 14px;
+  box-shadow: var(--sombra-suave);
+}
+
+.cabecera-consejos {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.titulo-consejos {
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: var(--color-principal-oscuro);
+}
+
+.pill-jueves-viernes {
+  background: var(--color-lila-claro);
+  color: var(--color-principal-oscuro);
+  border: 1px solid var(--color-lila-borde);
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.lista-consejos {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.item-consejo {
+  background: var(--color-lila-claro);
+  border-radius: 12px;
+  padding: 9px 12px;
+  font-size: 0.86rem;
+  line-height: 1.38;
+  color: var(--color-texto);
+}
+
+.item-consejo.positivo {
+  background: #f0fdf4;
+  color: var(--color-verde);
+  font-weight: 600;
+}
+
+.item-consejo.alerta {
+  background: #fff1f2;
+  color: var(--color-rojo-oscuro);
+  font-weight: 600;
+}
+
 /* ===== Botón desplegable de Stock en Inicio ===== */
 .bloque-stock-desplegable {
   margin-top: 4px;
@@ -353,6 +421,11 @@ html, body {
   color: var(--color-texto);
 }
 
+.campo-input:focus {
+  outline: 2px solid rgba(124, 58, 237, 0.25);
+  border-color: var(--color-principal);
+}
+
 .campo-block {
   width: 100%;
   flex: none;
@@ -368,7 +441,7 @@ html, body {
   border: none;
   border-radius: 12px;
   padding: 10px 14px;
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   font-weight: 700;
   cursor: pointer;
 }
@@ -555,11 +628,6 @@ html, body {
   border-radius: 15px;
   padding: 12px 14px;
   cursor: pointer;
-  transition: transform 0.12s ease;
-}
-
-.caja-mov-color:active {
-  transform: scale(0.99);
 }
 
 .caja-mov-azul {
@@ -603,23 +671,6 @@ html, body {
   color: var(--color-verde-vivo);
 }
 
-.sublista-mov {
-  margin-top: 8px;
-  padding-top: 6px;
-  border-top: 1px dashed currentColor;
-  opacity: 0.9;
-  font-size: 0.82rem;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.fila-submov {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-}
-
 .barra-editar-mov {
   margin-top: 10px;
   padding-top: 8px;
@@ -637,9 +688,6 @@ html, body {
   font-size: 0.84rem;
   font-weight: 700;
   cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
 }
 
 /* ===== Lista de productos y controles ===== */
@@ -745,7 +793,7 @@ button.boton-cant {
   font-size: 0.9rem;
 }
 
-/* ===== Modal enfocado de edición ===== */
+/* ===== Modales enfocados (Edición y Menú Ajustes) ===== */
 .overlay-edicion {
   position: fixed;
   inset: 0;
@@ -767,6 +815,113 @@ button.boton-cant {
   box-shadow: 0 20px 45px rgba(15, 10, 35, 0.35);
   max-height: 88dvh;
   overflow-y: auto;
+}
+
+.modal-ajustes-ancho {
+  max-width: 460px;
+}
+
+.tabs-ajustes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.tab-ajuste {
+  background: var(--color-lila-claro);
+  color: var(--color-texto-suave);
+  border: 1px solid var(--color-borde);
+  border-radius: 10px;
+  padding: 6px 10px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.tab-ajuste.activo {
+  background: var(--color-principal);
+  color: #ffffff;
+  border-color: var(--color-principal);
+}
+
+.lista-ajustes-items {
+  list-style: none;
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.fila-ajuste-prod {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  background: var(--color-lila-claro);
+  border-radius: 12px;
+  border: 1px solid var(--color-borde);
+}
+
+.controles-ajuste-prod {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.input-precio-corto {
+  width: 82px;
+  padding: 6px 8px;
+  border: 1px solid var(--color-lila-borde);
+  border-radius: 8px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  text-align: right;
+  background: #ffffff;
+}
+
+.caja-cuadre-resumen {
+  background: var(--color-lila-claro);
+  border: 1px solid var(--color-lila-borde);
+  border-radius: 14px;
+  padding: 12px;
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.92rem;
+}
+
+.botones-respaldo-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.fila-checkbox-ajuste {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  font-size: 0.88rem;
+  color: var(--color-texto);
+  cursor: pointer;
+}
+
+.caja-sync-estado {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--color-lila-claro);
+  border: 1px solid var(--color-borde);
+  font-size: 0.84rem;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
 }
 
 .botones-modal-edicion {

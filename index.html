@@ -44,7 +44,13 @@
               <p class="saludo-suave" id="saludo-tiempo">Buenos días,</p>
               <h1 class="nombre-yasna">Yasna</h1>
             </div>
-            <span class="insignia-lila">Control</span>
+            <button type="button" id="btn-abrir-menu-ajustes" class="btn-hamburguesa" aria-label="Abrir menú y ajustes" title="Menú y ajustes">
+              <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="3" y1="6" x2="21" y2="6"></line>
+                <line x1="3" y1="12" x2="21" y2="12"></line>
+                <line x1="3" y1="18" x2="21" y2="18"></line>
+              </svg>
+            </button>
           </header>
 
           <div class="contenido">
@@ -124,6 +130,14 @@
               <button type="button" id="btn-guardar-gasto" class="btn-guardar btn-rojo">Guardar gasto</button>
               <p id="msg-gasto" class="mensaje-guardado" style="display:none;"></p>
             </div>
+
+            <!-- Mensajes y recomendaciones para Yasna -->
+            <section class="tarjeta-consejos" id="panel-recomendaciones-yasna">
+              <div class="cabecera-consejos">
+                <span class="titulo-consejos">Consejos</span>
+              </div>
+              <ul class="lista-consejos" id="lista-recomendaciones-yasna"></ul>
+            </section>
 
             <!-- Botón desplegable de Stock en Inicio -->
             <div class="bloque-stock-desplegable">
@@ -220,21 +234,17 @@
         <button type="button" id="btn-cerrar-edicion-dia" class="btn-cerrar" aria-label="Cerrar">✕</button>
       </div>
 
-      <!-- Campos para editar gasto -->
       <div id="grupo-edit-nombre-gasto" style="display:none;">
         <label class="etiqueta-campo" for="edit-gasto-nombre">Nombre del gasto</label>
         <input type="text" id="edit-gasto-nombre" class="campo-input campo-block" placeholder="Nombre del gasto">
       </div>
 
-      <!-- Fecha común -->
       <label class="etiqueta-campo" for="edit-dia-fecha">Fecha</label>
       <input type="date" id="edit-dia-fecha" class="campo-input campo-block">
 
-      <!-- Monto según tipo (venta, gasto o pedido) -->
       <label class="etiqueta-campo" id="etiqueta-edit-monto" for="edit-dia-monto">Monto ($)</label>
       <input type="number" id="edit-dia-monto" class="campo-input campo-block" min="0">
 
-      <!-- Productos del pedido (solo visible al editar pedido) -->
       <div id="grupo-edit-productos-pedido" style="display:none;">
         <label class="etiqueta-campo">Productos pedidos</label>
         <ul class="lista-pedido-items" id="lista-edit-productos-pedido"></ul>
@@ -243,6 +253,92 @@
       <div class="botones-modal-edicion">
         <button type="button" id="btn-cancelar-edicion-dia" class="btn-cancelar">Cancelar</button>
         <button type="button" id="btn-guardar-edicion-dia" class="btn-guardar btn-compacto">Guardar cambios</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de Menú y Ajustes (sin PIN) -->
+  <div class="overlay-edicion" id="overlay-ajustes" style="display:none;">
+    <div class="modal-edicion modal-ajustes-ancho">
+      <div class="panel-cabecera">
+        <h2>Menú y ajustes</h2>
+        <button type="button" id="btn-cerrar-ajustes" class="btn-cerrar" aria-label="Cerrar">✕</button>
+      </div>
+
+      <div class="tabs-ajustes" id="tabs-ajustes">
+        <button type="button" class="tab-ajuste activo" data-tab="productos">Productos</button>
+        <button type="button" class="tab-ajuste" data-tab="stock-inicial">Stock inicial</button>
+        <button type="button" class="tab-ajuste" data-tab="cuadre">Cuadre caja</button>
+        <button type="button" class="tab-ajuste" data-tab="respaldo">Respaldo</button>
+        <button type="button" class="tab-ajuste" data-tab="alertas">Alertas</button>
+      </div>
+
+      <!-- Pestaña 1: Productos y precios -->
+      <div class="contenido-tab-ajuste" id="tab-productos">
+        <p class="ayuda-texto">Agrega cigarros nuevos, cambia precios o quita marcas sin tocar código.</p>
+        <div class="fila-form" style="margin-top:8px;">
+          <input type="text" id="nuevo-prod-nombre" class="campo-input" placeholder="Nombre del cigarro">
+          <input type="number" id="nuevo-prod-precio" class="campo-input campo-corto" min="1" placeholder="$ Precio">
+          <button type="button" id="btn-agregar-producto" class="btn-secundario">Añadir</button>
+        </div>
+        <ul class="lista-ajustes-items" id="lista-gestion-productos"></ul>
+        <p id="msg-tab-productos" class="mensaje-guardado" style="display:none;"></p>
+      </div>
+
+      <!-- Pestaña 2: Stock inicial -->
+      <div class="contenido-tab-ajuste" id="tab-stock-inicial" style="display:none;">
+        <p class="ayuda-texto">Ingresa cuántas cajetillas tiene Yasna hoy en cada marca para partir el inventario real.</p>
+        <ul class="lista-ajustes-items" id="lista-stock-inicial"></ul>
+        <button type="button" id="btn-guardar-stock-inicial" class="btn-guardar">Guardar stock inicial</button>
+        <p id="msg-tab-stock" class="mensaje-guardado" style="display:none;"></p>
+      </div>
+
+      <!-- Pestaña 3: Cuadre de caja -->
+      <div class="contenido-tab-ajuste" id="tab-cuadre" style="display:none;">
+        <p class="ayuda-texto">Compara el dinero real contado en caja con el saldo calculado por la app.</p>
+        <div class="caja-cuadre-resumen">
+          <div><span>Saldo calculado app:</span> <strong id="cuadre-saldo-app">$0</strong></div>
+          <div><span>Diferencia:</span> <strong id="cuadre-diferencia">$0</strong></div>
+        </div>
+        <label class="etiqueta-campo" for="input-efectivo-real">Dinero real en caja ($)</label>
+        <input type="number" id="input-efectivo-real" class="campo-input campo-block" min="0" placeholder="$ Efectivo contado">
+        <button type="button" id="btn-calcular-cuadre" class="btn-guardar">Calcular diferencia</button>
+      </div>
+
+      <!-- Pestaña 4: Respaldo y exportar a Excel -->
+      <div class="contenido-tab-ajuste" id="tab-respaldo" style="display:none;">
+        <p class="ayuda-texto">Descarga un archivo compatible con Excel (.csv) o un respaldo completo (.json) para restaurar después.</p>
+        <div class="botones-respaldo-grid">
+          <button type="button" id="btn-exportar-excel" class="btn-secundario">Exportar Excel (.csv)</button>
+          <button type="button" id="btn-exportar-json" class="btn-secundario">Respaldo (.json)</button>
+        </div>
+        <label class="etiqueta-campo" for="input-restaurar-json">Restaurar desde archivo .json</label>
+        <input type="file" id="input-restaurar-json" accept=".json,application/json" class="campo-input campo-block">
+        <p id="msg-tab-respaldo" class="mensaje-guardado" style="display:none;"></p>
+      </div>
+
+      <!-- Pestaña 5: Alertas (jueves pedido / viernes llega) y Sincronización -->
+      <div class="contenido-tab-ajuste" id="tab-alertas" style="display:none;">
+        <label class="etiqueta-campo" for="input-umbral-stock-bajo">Avisar "stock bajo" desde (unidades)</label>
+        <input type="number" id="input-umbral-stock-bajo" class="campo-input campo-block" min="0" value="3">
+
+        <label class="fila-checkbox-ajuste">
+          <input type="checkbox" id="check-alerta-jueves" checked>
+          <span>Recordar hacer pedido todos los <strong>jueves</strong></span>
+        </label>
+
+        <label class="fila-checkbox-ajuste">
+          <input type="checkbox" id="check-alerta-viernes" checked>
+          <span>Recordar llegada de pedido los <strong>viernes</strong></span>
+        </label>
+
+        <div class="caja-sync-estado">
+          <strong>Estado de sincronización:</strong>
+          <span id="estado-sync-texto">Local activo (listo para conectar Firebase más adelante)</span>
+        </div>
+
+        <button type="button" id="btn-guardar-alertas" class="btn-guardar">Guardar ajustes</button>
+        <p id="msg-tab-alertas" class="mensaje-guardado" style="display:none;"></p>
       </div>
     </div>
   </div>

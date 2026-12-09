@@ -1,0 +1,306 @@
+/* =====================================================
+   INICIO: colores, fondo, saludo, asistente y gráfico
+   ===================================================== */
+:root {
+  --pi-oscuro: #5b21b6;
+  --pi-morado: #7c3aed;
+  --pi-medio: #8b5cf6;
+  --pi-claro: #c4b5fd;
+  --pi-suave: #f3edff;
+  --pi-texto: #2e1065;
+  --pi-texto-suave: #7c6f9c;
+}
+
+/* ----- Encabezado de Inicio sobre fondo morado ----- */
+#pantalla-inicio .encabezado.saludo-inicio {
+  background: transparent;
+  padding-bottom: 14px;
+}
+
+#pantalla-inicio #saludo-tiempo.saludo-suave {
+  display: block;
+  font-size: 1.08rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: #ffffff;
+}
+
+#pantalla-inicio #nombre-yasna.nombre-yasna {
+  display: block;
+  font-size: 2.8rem;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  line-height: 1.04;
+  color: #ffffff;
+  background: none;
+  -webkit-background-clip: border-box;
+  background-clip: border-box;
+  -webkit-text-fill-color: #ffffff;
+}
+
+/* ----- Contenedor de los bloques nuevos ----- */
+#bloques-inicio {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 14px 0;
+}
+
+/* ----- Asistente de mensajes ----- */
+.panel-ia {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 14px 16px;
+  border-radius: 20px;
+  background: linear-gradient(135deg, #ffffff 0%, #f5f0ff 100%);
+  border: 1px solid rgba(124, 58, 237, 0.18);
+  box-shadow: 0 8px 24px rgba(124, 58, 237, 0.12);
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.panel-ia .ia-icono {
+  flex: 0 0 44px;
+  height: 44px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  font-size: 1.4rem;
+  background: linear-gradient(135deg, var(--pi-medio), var(--pi-oscuro));
+  box-shadow: 0 6px 14px rgba(91, 33, 182, 0.3);
+}
+
+.panel-ia .ia-cuerpo {
+  flex: 1;
+  min-width: 0;
+  animation: iaEntrada 0.35s ease;
+}
+
+.panel-ia .ia-titulo {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--pi-morado);
+}
+
+.panel-ia .ia-texto {
+  margin-top: 2px;
+  font-size: 0.98rem;
+  line-height: 1.4;
+  color: #241b3b;
+}
+
+.panel-ia .ia-pie {
+  margin-top: 6px;
+  font-size: 0.72rem;
+  color: #8b7fb0;
+}
+
+.panel-ia.tipo-alerta {
+  background: linear-gradient(135deg, #fffafa, #ffecec);
+  border-color: rgba(220, 38, 38, 0.25);
+  box-shadow: 0 8px 24px rgba(220, 38, 38, 0.1);
+}
+.panel-ia.tipo-alerta .ia-icono {
+  background: linear-gradient(135deg, #f87171, #dc2626);
+  box-shadow: 0 6px 14px rgba(220, 38, 38, 0.28);
+}
+.panel-ia.tipo-alerta .ia-titulo {
+  color: #b91c1c;
+}
+
+.panel-ia.tipo-aviso {
+  background: linear-gradient(135deg, #fffdf7, #fff4de);
+  border-color: rgba(217, 119, 6, 0.25);
+  box-shadow: 0 8px 24px rgba(217, 119, 6, 0.1);
+}
+.panel-ia.tipo-aviso .ia-icono {
+  background: linear-gradient(135deg, #fbbf24, #d97706);
+  box-shadow: 0 6px 14px rgba(217, 119, 6, 0.28);
+}
+.panel-ia.tipo-aviso .ia-titulo {
+  color: #b45309;
+}
+
+@keyframes iaEntrada {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ----- Gráfico de evolución ----- */
+.panel-grafico {
+  background: #ffffff;
+  border-radius: 22px;
+  padding: 16px;
+  border: 1px solid rgba(124, 58, 237, 0.12);
+  box-shadow: 0 10px 28px rgba(91, 33, 182, 0.12);
+}
+
+.grafico-cabecera {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.grafico-titulo {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--pi-texto);
+}
+
+.grafico-sub {
+  font-size: 0.78rem;
+  color: var(--pi-texto-suave);
+}
+
+.rangos {
+  display: flex;
+  gap: 4px;
+  background: var(--pi-suave);
+  border-radius: 999px;
+  padding: 3px;
+}
+
+.btn-rango {
+  border: none;
+  background: transparent;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: #6d5aa8;
+  cursor: pointer;
+}
+
+.btn-rango.activo {
+  background: linear-gradient(135deg, var(--pi-medio), var(--pi-oscuro));
+  color: #ffffff;
+  box-shadow: 0 4px 10px rgba(124, 58, 237, 0.35);
+}
+
+.grafico-detalle {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 12px 0 2px;
+  min-height: 1.4em;
+  font-size: 0.85rem;
+  color: var(--pi-texto-suave);
+}
+.grafico-detalle strong {
+  font-size: 1.15rem;
+  color: var(--pi-texto);
+}
+
+.svg-grafico {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.g-rejilla { stroke: #e9e2fb; stroke-width: 1; stroke-dasharray: 3 4; }
+.g-eje { fill: #9a8dbd; font-size: 9px; font-family: inherit; }
+.g-linea { fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.g-punto { fill: #ffffff; stroke: var(--pi-medio); stroke-width: 1.6; }
+.g-guia { stroke: var(--pi-medio); stroke-width: 1; stroke-dasharray: 3 3; opacity: 0.55; }
+.g-marcador { fill: #ffffff; stroke: var(--pi-oscuro); stroke-width: 3; }
+
+.grafico-vacio {
+  text-align: center;
+  padding: 28px 8px;
+  color: var(--pi-texto-suave);
+  font-size: 0.9rem;
+}
+
+.chips-grafico {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.chip-grafico {
+  background: #f7f3ff;
+  border-radius: 14px;
+  padding: 8px 4px;
+  text-align: center;
+}
+.chip-grafico span {
+  display: block;
+  font-size: 0.64rem;
+  color: var(--pi-texto-suave);
+}
+.chip-grafico strong {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.8rem;
+  color: var(--pi-texto);
+}
+
+/* ----- Qué día se vende más ----- */
+.semana-bloque {
+  margin-top: 16px;
+}
+.semana-titulo {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--pi-texto);
+}
+
+.barras-semana {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+  align-items: end;
+  margin-top: 8px;
+}
+
+.barra-semana {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 3px;
+}
+.barra-semana .valor {
+  font-size: 0.6rem;
+  color: var(--pi-texto-suave);
+}
+.barra-semana .columna {
+  width: 100%;
+  max-width: 28px;
+  border-radius: 8px 8px 4px 4px;
+  background: linear-gradient(180deg, #c4b5fd, #a78bfa);
+}
+.barra-semana.mejor .columna {
+  background: linear-gradient(180deg, #8b5cf6, #5b21b6);
+  box-shadow: 0 4px 12px rgba(91, 33, 182, 0.35);
+}
+.barra-semana .dia {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: #6d5aa8;
+}
+.barra-semana.mejor .dia {
+  color: var(--pi-oscuro);
+}
+
+.semana-nota {
+  margin-top: 8px;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: var(--pi-texto-suave);
+}
+.semana-nota b {
+  color: var(--pi-oscuro);
+}
+
+/* ----- Historial: separación entre recuadros de movimientos ----- */
+.detalle-dia .caja-mov-color + .caja-mov-color {
+  margin-top: 8px;
+}

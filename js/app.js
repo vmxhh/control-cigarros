@@ -25,14 +25,25 @@ function fechaHoyISO() {
 
 function actualizarSaludoSegunHora() {
   const saludoElem = document.getElementById("saludo-tiempo");
-  if (!saludoElem) return;
+  const nombreElem = document.getElementById("nombre-yasna") || document.querySelector(".nombre-yasna");
   const hora = new Date().getHours();
-  if (hora < 12) {
-    saludoElem.textContent = "Buenos días,";
-  } else if (hora < 20) {
-    saludoElem.textContent = "Buenas tardes,";
-  } else {
-    saludoElem.textContent = "Buenas noches,";
+
+  if (saludoElem) {
+    if (hora < 12) {
+      saludoElem.textContent = "Buenos días";
+    } else if (hora < 20) {
+      saludoElem.textContent = "Buenas tardes";
+    } else {
+      saludoElem.textContent = "Buenas noches";
+    }
+  }
+
+  if (nombreElem) {
+    nombreElem.textContent = "Yasna";
+  }
+
+  if (typeof renderSaludo === "function") {
+    renderSaludo();
   }
 }
 
@@ -55,6 +66,53 @@ function parsearFechaPartes(fechaISO) {
   };
 }
 
+// ===== Catálogo de productos editable (persiste en localStorage) =====
+function cargarCatalogoProductos() {
+  const raw = localStorage.getItem("catalogoProductos");
+  if (raw) {
+    try {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        PRODUCTOS.length = 0;
+        parsed.forEach(function (item) {
+          PRODUCTOS.push(item);
+        });
+        return;
+      }
+    } catch (e) {
+      // Usa PRODUCTOS por defecto si falla el parseo
+    }
+  }
+  if (Array.isArray(window.PRODUCTOS)) {
+    localStorage.setItem("catalogoProductos", JSON.stringify(PRODUCTOS));
+  }
+}
+
+function guardarCatalogoProductos() {
+  localStorage.setItem("catalogoProductos", JSON.stringify(PRODUCTOS));
+}
+
+// ===== Ajustes y alertas guardadas =====
+function obtenerAjustesApp() {
+  const defecto = {
+    umbralStockBajo: 3,
+    recordarJueves: true,
+    recordarViernes: true
+  };
+  try {
+    const raw = localStorage.getItem("ajustesApp");
+    if (!raw) return defecto;
+    const parsed = JSON.parse(raw);
+    return Object.assign({}, defecto, parsed);
+  } catch (e) {
+    return defecto;
+  }
+}
+
+function guardarAjustesApp(nuevosAjustes) {
+  localStorage.setItem("ajustesApp", JSON.stringify(nuevosAjustes));
+}
+
 // ===== Navegación entre pantallas =====
 // 0 = Historial, 1 = Inicio, 2 = Registro
 const pantallas = document.getElementById("pantallas");
@@ -75,6 +133,7 @@ function irAPantalla(indice) {
     actualizarSaludoSegunHora();
     cargarSaldoGlobal();
     mostrarInventario();
+    renderizarConsejosYasna();
   } else if (pantallaActual === 2) {
     inicializarRegistro();
   }
@@ -183,7 +242,7 @@ function recalcularTotalesDia(dia) {
   dia.impactoSaldo = vendido - totalGastos;
 }
 
-// ===== Inicio: Saldo con ojo, Pedido, Gasto y Stock desplegable =====
+// ===== Inicio: Saldo con ojo, Pedido, Gasto, Consejos y Stock desplegable =====
 let saldoOculto = false;
 const btnToggleSaldo = document.getElementById("btn-toggle-saldo");
 const saldoElem = document.getElementById("saldo-actual");
@@ -206,6 +265,10 @@ function cargarSaldoGlobal() {
   } else {
     saldoElem.textContent = formatoPesos(saldo);
     if (iconoOjo) iconoOjo.innerHTML = svgOjoAbierto;
+  }
+
+  if (typeof actualizarPanelInicio === "function") {
+    actualizarPanelInicio();
   }
 }
 
@@ -230,12 +293,127 @@ btnToggleStock.addEventListener("click", function () {
 function mostrarInventario() {
   const lista = document.getElementById("lista-inventario");
   const inv = obtenerInventarioGuardado();
+  const ajustes = obtenerAjustesApp();
+  const umbral = Number(ajustes.umbralStockBajo) || 0;
+
   lista.innerHTML = PRODUCTOS.map(function (p) {
-    const stock = inv[p.id] || 0;
+    const stock = Number(inv[p.id]) || 0;
+    const avisoBajo = umbral > 0 && stock <= umbral ? " · Bajo" : "";
     return '<li class="fila">' +
       '<span class="nombre">' + escaparTexto(p.nombre) + "</span>" +
-      '<span class="precio">' + formatoPesos(p.precio) + " · Stock: " + stock + "</span>" +
+      '<span class="precio">' + formatoPesos(p.precio) + " · Stock: " + stock + avisoBajo + "</span>" +
       "</li>";
+  }).join("");
+}
+
+// ===== Consejos y recomendaciones para Yasna =====
+function renderizarConsejosYasna() {
+  const listaConsejos = document.getElementById("lista-recomendaciones-yasna");
+  if (!listaConsejos) return;
+
+  const ajustes = obtenerAjustesApp();
+  const registros = obtenerRegistrosDias().slice().sort(function (a, b) {
+    return String(b.fecha).localeCompare(String(a.fecha));
+  });
+  const inv = obtenerInventarioGuardado();
+  const hoy = new Date();
+  const diaSemana = hoy.getDay(); // 0 dom, 1 lun ... 4 jue, 5 vie
+  const mensajes = [];
+
+  if (diaSemana === 4 && ajustes.recordarJueves) {
+    mensajes.push({
+      tipo: "alerta",
+      texto: "Hoy es jueves: día de hacer pedido para que llegue mañana viernes."
+    });
+  } else if (diaSemana === 5 && ajustes.recordarViernes) {
+    mensajes.push({
+      tipo: "positivo",
+      texto: "Hoy es viernes: revisa y suma el pedido que llegó hoy en Nuevo pedido."
+    });
+  }
+
+  // Stock bajo según umbral configurado
+  const umbral = Number(ajustes.umbralStockBajo) || 0;
+  if (umbral > 0) {
+    const bajos = PRODUCTOS.filter(function (p) {
+      return (Number(inv[p.id]) || 0) <= umbral;
+    });
+    if (bajos.length > 0 && bajos.length <= 4) {
+      mensajes.push({
+        tipo: "alerta",
+        texto: "Stock bajo en: " + bajos.map(function (b) { return b.nombre; }).join(", ") + "."
+      });
+    } else if (bajos.length > 4) {
+      mensajes.push({
+        tipo: "alerta",
+        texto: "Tienes " + bajos.length + " cigarros con stock bajo o en 0."
+      });
+    }
+  }
+
+  // Comparación semanal (últimos 7 días vs 7 días anteriores) y cigarros estrella
+  if (registros.length >= 2) {
+    const ultimos7 = registros.slice(0, 7);
+    const anteriores7 = registros.slice(7, 14);
+
+    const sumaUltimos = ultimos7.reduce(function (acc, r) { return acc + (Number(r.totalVendido) || 0); }, 0);
+    const sumaAnteriores = anteriores7.reduce(function (acc, r) { return acc + (Number(r.totalVendido) || 0); }, 0);
+
+    if (anteriores7.length > 0 && sumaAnteriores > 0) {
+      const diffPct = Math.round(((sumaUltimos - sumaAnteriores) / sumaAnteriores) * 100);
+      if (diffPct > 0) {
+        mensajes.push({
+          tipo: "positivo",
+          texto: "¡Felicidades Yasna! Tus ventas aumentaron un " + diffPct + "% respecto al periodo anterior."
+        });
+      } else if (diffPct < 0) {
+        mensajes.push({
+          tipo: "normal",
+          texto: "Yasna, esta semana bajaron un " + Math.abs(diffPct) + "% las ventas, pero no nos rendiremos: ¡la próxima semana nos irá mejor!"
+        });
+      }
+    }
+
+    // Conteo por producto en ventas registradas
+    const conteoProd = {};
+    ultimos7.forEach(function (r) {
+      (r.ventas || []).forEach(function (v) {
+        (v.items || []).forEach(function (it) {
+          conteoProd[it.nombre] = (conteoProd[it.nombre] || 0) + (Number(it.cantidad) || 0);
+        });
+      });
+    });
+
+    const ordenados = Object.keys(conteoProd).sort(function (a, b) {
+      return conteoProd[b] - conteoProd[a];
+    });
+
+    if (ordenados.length > 0) {
+      const estrella = ordenados[0];
+      mensajes.push({
+        tipo: "positivo",
+        texto: "Cigarro estrella: " + estrella + " (" + conteoProd[estrella] + " un.). Podrías considerar pedir más cantidad en el próximo pedido."
+      });
+    }
+    if (ordenados.length > 1) {
+      const menor = ordenados[ordenados.length - 1];
+      mensajes.push({
+        tipo: "normal",
+        texto: "Yasna, " + menor + " tuvo menor movimiento (" + conteoProd[menor] + " un.); quizás podrías pedir un poco menos la próxima vez."
+      });
+    }
+  }
+
+  if (!mensajes.length) {
+    mensajes.push({
+      tipo: "normal",
+      texto: "Hola Yasna, aquí te iré mostrando tus cigarros estrella, avances semanales y recordatorios de pedido de jueves y viernes."
+    });
+  }
+
+  listaConsejos.innerHTML = mensajes.map(function (m) {
+    const claseExtra = m.tipo === "positivo" ? " positivo" : (m.tipo === "alerta" ? " alerta" : "");
+    return '<li class="item-consejo' + claseExtra + '">' + escaparTexto(m.texto) + "</li>";
   }).join("");
 }
 
@@ -410,6 +588,7 @@ btnGuardarPedido.addEventListener("click", function () {
   guardarSaldoGlobal(obtenerSaldoGlobal() - montoPedido);
   cargarSaldoGlobal();
   mostrarInventario();
+  renderizarConsejosYasna();
 
   msgPedido.style.display = "block";
   msgPedido.textContent = "Pedido guardado y stock actualizado.";
@@ -466,6 +645,7 @@ btnGuardarGasto.addEventListener("click", function () {
 
   guardarSaldoGlobal(obtenerSaldoGlobal() - monto);
   cargarSaldoGlobal();
+  renderizarConsejosYasna();
 
   msgGasto.style.display = "block";
   msgGasto.textContent = "Gasto registrado.";
@@ -602,6 +782,7 @@ btnGuardar.addEventListener("click", function () {
   actualizarTotalRegistroUI();
   cargarSaldoGlobal();
   mostrarInventario();
+  renderizarConsejosYasna();
 
   mensajeGuardado.style.display = "block";
   mensajeGuardado.textContent = "Guardado con éxito";
@@ -612,8 +793,272 @@ btnGuardar.addEventListener("click", function () {
   }, 800);
 });
 
-// ===== Pantalla Historial =====
+// ===== Menú y Ajustes (sin PIN) =====
 const appContenedor = document.querySelector(".app");
+const btnAbrirMenuAjustes = document.getElementById("btn-abrir-menu-ajustes");
+const overlayAjustes = document.getElementById("overlay-ajustes");
+const btnCerrarAjustes = document.getElementById("btn-cerrar-ajustes");
+const tabsAjustes = document.querySelectorAll(".tab-ajuste");
+
+const nuevoProdNombre = document.getElementById("nuevo-prod-nombre");
+const nuevoProdPrecio = document.getElementById("nuevo-prod-precio");
+const btnAgregarProducto = document.getElementById("btn-agregar-producto");
+const listaGestionProductos = document.getElementById("lista-gestion-productos");
+const msgTabProductos = document.getElementById("msg-tab-productos");
+
+const listaStockInicial = document.getElementById("lista-stock-inicial");
+const btnGuardarStockInicial = document.getElementById("btn-guardar-stock-inicial");
+const msgTabStock = document.getElementById("msg-tab-stock");
+
+const cuadreSaldoApp = document.getElementById("cuadre-saldo-app");
+const cuadreDiferencia = document.getElementById("cuadre-diferencia");
+const inputEfectivoReal = document.getElementById("input-efectivo-real");
+const btnCalcularCuadre = document.getElementById("btn-calcular-cuadre");
+
+const btnExportarExcel = document.getElementById("btn-exportar-excel");
+const btnExportarJson = document.getElementById("btn-exportar-json");
+const inputRestaurarJson = document.getElementById("input-restaurar-json");
+const msgTabRespaldo = document.getElementById("msg-tab-respaldo");
+
+const inputUmbralStockBajo = document.getElementById("input-umbral-stock-bajo");
+const checkAlertaJueves = document.getElementById("check-alerta-jueves");
+const checkAlertaViernes = document.getElementById("check-alerta-viernes");
+const btnGuardarAlertas = document.getElementById("btn-guardar-alertas");
+const msgTabAlertas = document.getElementById("msg-tab-alertas");
+
+function activarTabAjuste(nombreTab) {
+  tabsAjustes.forEach(function (t) {
+    t.classList.toggle("activo", t.dataset.tab === nombreTab);
+  });
+  document.querySelectorAll(".contenido-tab-ajuste").forEach(function (sec) {
+    sec.style.display = sec.id === "tab-" + nombreTab ? "block" : "none";
+  });
+
+  if (nombreTab === "productos") renderizarGestionProductos();
+  if (nombreTab === "stock-inicial") renderizarStockInicial();
+  if (nombreTab === "cuadre") actualizarCuadreCaja();
+  if (nombreTab === "alertas") cargarFormularioAlertas();
+}
+
+function renderizarGestionProductos() {
+  listaGestionProductos.innerHTML = PRODUCTOS.map(function (p, idx) {
+    return '<li class="fila-ajuste-prod" data-idx="' + idx + '">' +
+      '<span class="nombre-pedido-item">' + escaparTexto(p.nombre) + "</span>" +
+      '<div class="controles-ajuste-prod">' +
+        '<input type="number" min="0" class="input-precio-corto precio-edit-prod" value="' + (Number(p.precio) || 0) + '">' +
+        '<button type="button" class="btn-secundario guardar-precio-prod" style="padding:6px 10px;">OK</button>' +
+        '<button type="button" class="btn-quitar-item quitar-prod" title="Quitar marca">✕</button>' +
+      "</div>" +
+      "</li>";
+  }).join("");
+
+  listaGestionProductos.querySelectorAll(".fila-ajuste-prod").forEach(function (fila) {
+    const idx = Number(fila.dataset.idx);
+    const inputPrecio = fila.querySelector(".precio-edit-prod");
+    const btnOk = fila.querySelector(".guardar-precio-prod");
+    const btnQuitar = fila.querySelector(".quitar-prod");
+
+    btnOk.addEventListener("click", function () {
+      const nuevoPrecio = Math.max(0, Math.floor(Number(inputPrecio.value) || 0));
+      PRODUCTOS[idx].precio = nuevoPrecio;
+      guardarCatalogoProductos();
+      mostrarInventario();
+      msgTabProductos.style.display = "block";
+      msgTabProductos.textContent = "Precio actualizado.";
+    });
+
+    btnQuitar.addEventListener("click", function () {
+      if (!confirm("¿Quitar " + PRODUCTOS[idx].nombre + " de la lista?")) return;
+      PRODUCTOS.splice(idx, 1);
+      guardarCatalogoProductos();
+      renderizarGestionProductos();
+      mostrarInventario();
+      msgTabProductos.style.display = "block";
+      msgTabProductos.textContent = "Producto quitado.";
+    });
+  });
+}
+
+btnAgregarProducto.addEventListener("click", function () {
+  const nombre = (nuevoProdNombre.value || "").trim();
+  const precio = Math.floor(Number(nuevoProdPrecio.value) || 0);
+  if (!nombre || precio <= 0) return;
+
+  const idGenerado = nombre.toLowerCase().replace(/[^a-z0-9]+/g, "-") + "-" + Date.now().toString().slice(-4);
+  PRODUCTOS.unshift({
+    id: idGenerado,
+    nombre: nombre,
+    precio: precio
+  });
+  guardarCatalogoProductos();
+
+  const inv = obtenerInventarioGuardado();
+  inv[idGenerado] = 0;
+  localStorage.setItem("inventario", JSON.stringify(inv));
+
+  nuevoProdNombre.value = "";
+  nuevoProdPrecio.value = "";
+  renderizarGestionProductos();
+  mostrarInventario();
+  msgTabProductos.style.display = "block";
+  msgTabProductos.textContent = "Marca agregada.";
+});
+
+function renderizarStockInicial() {
+  const inv = obtenerInventarioGuardado();
+  listaStockInicial.innerHTML = PRODUCTOS.map(function (p) {
+    const actual = Number(inv[p.id]) || 0;
+    return '<li class="fila-ajuste-prod" data-id="' + escaparTexto(p.id) + '">' +
+      '<span class="nombre-pedido-item">' + escaparTexto(p.nombre) + "</span>" +
+      '<input type="number" min="0" class="input-precio-corto stock-ini-input" value="' + actual + '">' +
+      "</li>";
+  }).join("");
+}
+
+btnGuardarStockInicial.addEventListener("click", function () {
+  const inv = obtenerInventarioGuardado();
+  listaStockInicial.querySelectorAll(".fila-ajuste-prod").forEach(function (fila) {
+    const id = fila.dataset.id;
+    const inp = fila.querySelector(".stock-ini-input");
+    inv[id] = Math.max(0, Math.floor(Number(inp.value) || 0));
+  });
+  localStorage.setItem("inventario", JSON.stringify(inv));
+  mostrarInventario();
+  renderizarConsejosYasna();
+  msgTabStock.style.display = "block";
+  msgTabStock.textContent = "Stock inicial guardado.";
+});
+
+function actualizarCuadreCaja() {
+  const saldoCalc = obtenerSaldoGlobal();
+  cuadreSaldoApp.textContent = formatoPesos(saldoCalc);
+  const real = Number(inputEfectivoReal.value);
+  if (inputEfectivoReal.value === "" || isNaN(real)) {
+    cuadreDiferencia.textContent = formatoPesos(0);
+    return;
+  }
+  const dif = real - saldoCalc;
+  const signo = dif > 0 ? "+" : "";
+  cuadreDiferencia.textContent = signo + formatoPesos(dif);
+}
+
+btnCalcularCuadre.addEventListener("click", actualizarCuadreCaja);
+
+function descargarArchivo(nombreArchivo, contenido, mimeType) {
+  const blob = new Blob([contenido], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const enlace = document.createElement("a");
+  enlace.href = url;
+  enlace.download = nombreArchivo;
+  document.body.appendChild(enlace);
+  enlace.click();
+  document.body.removeChild(enlace);
+  URL.revokeObjectURL(url);
+}
+
+btnExportarExcel.addEventListener("click", function () {
+  const registros = obtenerRegistrosDias();
+  const lineas = ["Fecha;Total Vendido;Total Gastos;Saldo Final Diario"];
+  registros.forEach(function (r) {
+    const vendido = Number(r.totalVendido) || 0;
+    const gastos = Number(r.totalGastos) || 0;
+    const finalDia = r.impactoSaldo !== undefined ? Number(r.impactoSaldo) || 0 : (vendido - gastos);
+    lineas.push([r.fecha, vendido, gastos, finalDia].join(";"));
+  });
+  descargarArchivo("historial-cigarros-" + fechaHoyISO() + ".csv", "\uFEFF" + lineas.join("\n"), "text/csv;charset=utf-8;");
+  msgTabRespaldo.style.display = "block";
+  msgTabRespaldo.textContent = "Archivo Excel (.csv) descargado.";
+});
+
+btnExportarJson.addEventListener("click", function () {
+  const respaldo = {
+    fechaRespaldo: fechaHoyISO(),
+    saldoGlobal: obtenerSaldoGlobal(),
+    inventario: obtenerInventarioGuardado(),
+    registrosDias: obtenerRegistrosDias(),
+    catalogoProductos: PRODUCTOS,
+    ajustesApp: obtenerAjustesApp()
+  };
+  descargarArchivo("respaldo-control-cigarros-" + fechaHoyISO() + ".json", JSON.stringify(respaldo, null, 2), "application/json");
+  msgTabRespaldo.style.display = "block";
+  msgTabRespaldo.textContent = "Respaldo (.json) descargado.";
+});
+
+inputRestaurarJson.addEventListener("change", function (e) {
+  const archivo = e.target.files && e.target.files[0];
+  if (!archivo) return;
+  const lector = new FileReader();
+  lector.onload = function (ev) {
+    try {
+      const data = JSON.parse(String(ev.target.result || "{}"));
+      if (data.saldoGlobal !== undefined) guardarSaldoGlobal(Number(data.saldoGlobal) || 0);
+      if (data.inventario) localStorage.setItem("inventario", JSON.stringify(data.inventario));
+      if (Array.isArray(data.registrosDias)) guardarRegistrosDias(data.registrosDias);
+      if (Array.isArray(data.catalogoProductos) && data.catalogoProductos.length) {
+        PRODUCTOS.length = 0;
+        data.catalogoProductos.forEach(function (p) { PRODUCTOS.push(p); });
+        guardarCatalogoProductos();
+      }
+      if (data.ajustesApp) guardarAjustesApp(data.ajustesApp);
+
+      cargarSaldoGlobal();
+      mostrarInventario();
+      renderizarConsejosYasna();
+      renderizarHistorial();
+      msgTabRespaldo.style.display = "block";
+      msgTabRespaldo.textContent = "Respaldo restaurado con éxito.";
+    } catch (err) {
+      msgTabRespaldo.style.display = "block";
+      msgTabRespaldo.textContent = "No se pudo leer el archivo de respaldo.";
+    }
+  };
+  lector.readAsText(archivo);
+});
+
+function cargarFormularioAlertas() {
+  const aj = obtenerAjustesApp();
+  inputUmbralStockBajo.value = Number(aj.umbralStockBajo) || 0;
+  checkAlertaJueves.checked = Boolean(aj.recordarJueves);
+  checkAlertaViernes.checked = Boolean(aj.recordarViernes);
+}
+
+btnGuardarAlertas.addEventListener("click", function () {
+  const nuevos = {
+    umbralStockBajo: Math.max(0, Math.floor(Number(inputUmbralStockBajo.value) || 0)),
+    recordarJueves: Boolean(checkAlertaJueves.checked),
+    recordarViernes: Boolean(checkAlertaViernes.checked)
+  };
+  guardarAjustesApp(nuevos);
+  mostrarInventario();
+  renderizarConsejosYasna();
+  msgTabAlertas.style.display = "block";
+  msgTabAlertas.textContent = "Ajustes guardados.";
+});
+
+tabsAjustes.forEach(function (tab) {
+  tab.addEventListener("click", function () {
+    activarTabAjuste(tab.dataset.tab);
+  });
+});
+
+btnAbrirMenuAjustes.addEventListener("click", function () {
+  msgTabProductos.style.display = "none";
+  msgTabStock.style.display = "none";
+  msgTabRespaldo.style.display = "none";
+  msgTabAlertas.style.display = "none";
+  appContenedor.classList.add("enfocando-modal");
+  overlayAjustes.style.display = "flex";
+  activarTabAjuste("productos");
+});
+
+function cerrarModalAjustes() {
+  overlayAjustes.style.display = "none";
+  appContenedor.classList.remove("enfocando-modal");
+}
+
+btnCerrarAjustes.addEventListener("click", cerrarModalAjustes);
+
+// ===== Pantalla Historial =====
 const contenedorHistorial = document.getElementById("contenedor-historial");
 const btnModoBorrarDias = document.getElementById("btn-modo-borrar-dias");
 const barraBorrarSeleccion = document.getElementById("barra-borrar-seleccion");
@@ -635,8 +1080,8 @@ const btnGuardarEdicionDia = document.getElementById("btn-guardar-edicion-dia");
 
 let modoSeleccionBorrar = false;
 let idsSeleccionados = new Set();
-let recuadroEditActivoKey = null; // guarda qué recuadro tiene visible su botón de editar
-let contextoEdicion = null; // { tipo: 'venta'|'gasto'|'pedido', diaId, indice }
+let recuadroEditActivoKey = null;
+let contextoEdicion = null;
 let itemsPedidoEdicion = [];
 
 function actualizarBarraSeleccion() {
@@ -790,7 +1235,6 @@ btnGuardarEdicionDia.addEventListener("click", function () {
       const itemsAnteriores = pedidoObj.items || [];
       const inv = obtenerInventarioGuardado();
 
-      // Ajustar stock según diferencia de unidades por producto
       const mapaAnt = {};
       itemsAnteriores.forEach(function (it) { mapaAnt[it.id] = Number(it.cantidad) || 0; });
       const mapaNue = {};
@@ -807,7 +1251,6 @@ btnGuardarEdicionDia.addEventListener("click", function () {
       pedidoObj.fecha = nuevaFecha;
       pedidoObj.items = itemsPedidoEdicion.filter(function (it) { return it.cantidad > 0; });
 
-      // Sincronizar gasto asociado al pedido
       const gastoAsociado = dia.gastos.find(function (g) {
         return g.pedidoId === pedidoObj.id || (g.esPedido && Number(g.monto) === montoAnteriorPed);
       });
@@ -834,6 +1277,7 @@ btnGuardarEdicionDia.addEventListener("click", function () {
 
   cargarSaldoGlobal();
   mostrarInventario();
+  renderizarConsejosYasna();
   cerrarModalEdicionDia();
   renderizarHistorial();
 });
@@ -909,54 +1353,34 @@ function renderizarHistorial() {
           ? Number(reg.impactoSaldo) || 0
           : (vendido - totalGastosDia);
 
-        // 1. Recuadro AZUL (solo si se hizo pedido)
-        let bloqueAzulHtml = "";
-        if (pedidos.length > 0) {
-          const keyAzul = idReg + ":pedido:0";
+        const bloqueAzulHtml = pedidos.map(function (ped, i) {
+          const keyAzul = idReg + ":pedido:" + i;
           const mostrarBtnAzul = recuadroEditActivoKey === keyAzul;
-          const subitemsPed = pedidos.map(function (ped) {
-            const listaProd = (ped.items || []).map(function (it) {
-              return escaparTexto(it.nombre) + " (" + it.cantidad + ")";
-            }).join(", ");
-            return '<div class="fila-submov"><span>' + (listaProd || "Pedido") + "</span><span>-" + formatoPesos(Number(ped.monto) || 0) + "</span></div>";
-          }).join("");
+          return '<div class="caja-mov-color caja-mov-azul" data-mov-key="' + escaparTexto(keyAzul) + '" data-tipo="pedido" data-dia-id="' + escaparTexto(idReg) + '" data-idx="' + i + '">' +
+            '<div class="fila-mov-principal">' +
+              '<span class="titulo-mov-color">Nuevo Pedido</span>' +
+              '<span class="monto-mov-color">-' + formatoPesos(Number(ped.monto) || 0) + "</span>" +
+            "</div>" +
+            (mostrarBtnAzul
+              ? '<div class="barra-editar-mov"><button type="button" class="btn-editar-mov" data-tipo="pedido" data-dia-id="' + escaparTexto(idReg) + '" data-idx="' + i + '">✏️ Editar pedido</button></div>'
+              : "") +
+          "</div>";
+        }).join("");
 
-          bloqueAzulHtml =
-            '<div class="caja-mov-color caja-mov-azul" data-mov-key="' + escaparTexto(keyAzul) + '" data-tipo="pedido" data-dia-id="' + escaparTexto(idReg) + '" data-idx="0">' +
-              '<div class="fila-mov-principal">' +
-                '<span class="titulo-mov-color">Pedido</span>' +
-                '<span class="monto-mov-color">-' + formatoPesos(totalPedidos) + "</span>" +
-              "</div>" +
-              '<div class="sublista-mov">' + subitemsPed + "</div>" +
-              (mostrarBtnAzul
-                ? '<div class="barra-editar-mov"><button type="button" class="btn-editar-mov" data-tipo="pedido" data-dia-id="' + escaparTexto(idReg) + '" data-idx="0">✏️ Editar pedido</button></div>'
-                : "") +
-            "</div>";
-        }
-
-        // 2. Recuadro ROJO (solo si hubo gastos normales)
-        let bloqueRojoHtml = "";
-        if (gastosNormales.length > 0) {
-          const keyRojo = idReg + ":gasto:0";
+        const bloqueRojoHtml = gastosNormales.map(function (g, i) {
+          const keyRojo = idReg + ":gasto:" + i;
           const mostrarBtnRojo = recuadroEditActivoKey === keyRojo;
-          const subitemsGasto = gastosNormales.map(function (g) {
-            return '<div class="fila-submov"><span>' + escaparTexto(g.detalle || "Gasto") + "</span><span>-" + formatoPesos(Number(g.monto) || 0) + "</span></div>";
-          }).join("");
+          return '<div class="caja-mov-color caja-mov-rojo" data-mov-key="' + escaparTexto(keyRojo) + '" data-tipo="gasto" data-dia-id="' + escaparTexto(idReg) + '" data-idx="' + i + '">' +
+            '<div class="fila-mov-principal">' +
+              '<span class="titulo-mov-color">' + escaparTexto(g.detalle || "Gasto") + "</span>" +
+              '<span class="monto-mov-color">-' + formatoPesos(Number(g.monto) || 0) + "</span>" +
+            "</div>" +
+            (mostrarBtnRojo
+              ? '<div class="barra-editar-mov"><button type="button" class="btn-editar-mov" data-tipo="gasto" data-dia-id="' + escaparTexto(idReg) + '" data-idx="' + i + '">✏️ Editar gasto</button></div>'
+              : "") +
+          "</div>";
+        }).join("");
 
-          bloqueRojoHtml =
-            '<div class="caja-mov-color caja-mov-rojo" data-mov-key="' + escaparTexto(keyRojo) + '" data-tipo="gasto" data-dia-id="' + escaparTexto(idReg) + '" data-idx="0">' +
-              '<div class="fila-mov-principal">' +
-                '<span class="titulo-mov-color">Gastos</span>' +
-                '<span class="monto-mov-color">-' + formatoPesos(totalGastosNormales) + "</span>" +
-              "</div>" +
-              '<div class="sublista-mov">' + subitemsGasto + "</div>" +
-              (mostrarBtnRojo
-                ? '<div class="barra-editar-mov"><button type="button" class="btn-editar-mov" data-tipo="gasto" data-dia-id="' + escaparTexto(idReg) + '" data-idx="0">✏️ Editar gasto</button></div>'
-                : "") +
-            "</div>";
-        }
-
-        // 3. Recuadro VERDE (solo si hubo ventas)
         let bloqueVerdeHtml = "";
         if (vendido > 0) {
           const keyVerde = idReg + ":venta:0";
@@ -1012,7 +1436,6 @@ function renderizarHistorial() {
 
   contenedorHistorial.innerHTML = htmlAnios;
 
-  // Tocar cabecera del día: despliega/oculta recuadros del día
   contenedorHistorial.querySelectorAll(".cabecera-dia").forEach(function (btn) {
     btn.addEventListener("click", function () {
       if (modoSeleccionBorrar) return;
@@ -1030,7 +1453,6 @@ function renderizarHistorial() {
     });
   });
 
-  // Tocar un recuadro de color (azul, rojo o verde): muestra u oculta su botón de editar
   contenedorHistorial.querySelectorAll(".caja-mov-color").forEach(function (caja) {
     caja.addEventListener("click", function (e) {
       if (e.target.closest(".btn-editar-mov")) return;
@@ -1043,7 +1465,6 @@ function renderizarHistorial() {
     });
   });
 
-  // Botón editar dentro del recuadro elegido
   contenedorHistorial.querySelectorAll(".btn-editar-mov").forEach(function (btn) {
     btn.addEventListener("click", function (e) {
       e.stopPropagation();
@@ -1057,7 +1478,6 @@ function renderizarHistorial() {
     });
   });
 
-  // Checkboxes para borrar días seleccionados
   contenedorHistorial.querySelectorAll(".check-borrar-dia").forEach(function (chk) {
     chk.addEventListener("change", function () {
       const id = chk.dataset.id;
@@ -1072,7 +1492,25 @@ function renderizarHistorial() {
 }
 
 // ===== Arranque =====
+cargarCatalogoProductos();
 actualizarSaludoSegunHora();
 cargarSaldoGlobal();
 mostrarInventario();
+renderizarConsejosYasna();
 irAPantalla(1);
+
+// ===== Carga del panel de Inicio (estilos + saludo + mensajes + gráfico) =====
+(function () {
+  const estilos = document.createElement("link");
+  estilos.rel = "stylesheet";
+  estilos.href = "css/inicio.css";
+  document.head.appendChild(estilos);
+
+  const script = document.createElement("script");
+  script.src = "js/panel-inicio.js";
+  script.onload = function () {
+    actualizarSaludoSegunHora();
+    cargarSaldoGlobal();
+  };
+  document.body.appendChild(script);
+})();
