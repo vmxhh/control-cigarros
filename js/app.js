@@ -574,7 +574,7 @@ function actualizarResumenFilaRegistro(productoId) {
   if (!fila) return;
 
   const stockPrevio = Math.max(0, Number(stockBaseRegistro[productoId]) || 0);
-  const vendidas = obtenerUnidadesVendidasProducto(productoId);
+  const vendidas = obtenerUnidadesVendidasProducto(producto.id);
   const ayerElem = fila.querySelector(".dato-ayer");
   const vendidasElem = fila.querySelector(".dato-vendidas");
 
@@ -895,6 +895,29 @@ function descargarArchivo(nombreArchivo, contenido, mimeType) {
   URL.revokeObjectURL(url);
 }
 
+function letraColumnaExcel(colIdxZeroBased) {
+  let num = colIdxZeroBased + 1;
+  let letra = "";
+  while (num > 0) {
+    const rem = (num - 1) % 26;
+    letra = String.fromCharCode(65 + rem) + letra;
+    num = Math.floor((num - 1) / 26);
+  }
+  return letra;
+}
+
+function convertirFechaIsoAExcelSerial(fechaISO) {
+  const partes = String(fechaISO || "").split("-");
+  if (partes.length !== 3) return fechaISO || "";
+  const y = Number(partes[0]);
+  const m = Number(partes[1]);
+  const d = Number(partes[2]);
+  if (!y || !m || !d) return fechaISO;
+  const utcMs = Date.UTC(y, m - 1, d);
+  const excelEpochUtcMs = Date.UTC(1899, 11, 30);
+  return Math.round((utcMs - excelEpochUtcMs) / 86400000);
+}
+
 function exportarPlanillaCuadernoXlsx() {
   if (typeof XLSX === "undefined") {
     msgTabRespaldo.style.display = "block";
@@ -912,65 +935,181 @@ function exportarPlanillaCuadernoXlsx() {
     return;
   }
 
-  const filaEncabezado1 = ["FECHA", "Precio"];
-  const filaEncabezado2 = ["Cigarros", "Precio"];
+  const primerPartes = parsearFechaPartes(registros[0].fecha);
+  const tituloMes = primerPartes ? primerPartes.mesNombre.toUpperCase() : "PLANILLA";
 
-  const mapaUnidadesVendidasPorDia = registros.map(function (reg) {
-    const mapa = {};
+  // Filas 1 y 2 vacías para mantener el encabezado en fila 3 y columnas en fila 4 como en la plantilla
+  const fila1 = [];
+  const fila2 = [];
+  const fila3 = Array(66).fill(null);
+  const fila4 = Array(66).fill(null);
+
+  fila3[0] = tituloMes;
+  fila4[0] = "Cigarros";
+  fila4[1] = "Precio";
+
+  // Crea una matriz de 39 filas (1..39) x 66 columnas
+  const numFilas = Math.max(39, 4 + PRODUCTOS.length + 5);
+  const matriz = Array.from({ length: numFilas }, function () {
+    return Array(66).fill(null);
+  });
+
+  matriz[0] = fila1;
+  matriz[1] = fila2;
+  matriz[2] = fila3;
+  matriz[3] = fila4;
+
+  const filaInicioProd = 4; // Fila 5 en Excel (índice 4)
+  const filaFinProd = filaInicioProd + PRODUCTOS.length - 1;
+
+  PRODUCTOS.forEach(function (prod, pIdx) {
+    const r = filaInicioProd + pIdx;
+    matriz[r][0] = prod.nombre;
+    matriz[r][1] = Number(prod.precio) || 0;
+  });
+
+  const filaTotalIdx = filaFinProd + 1;
+  const filaSaldoAntIdx = filaTotalIdx + 2;
+  const filaVentaHoyIdx = filaTotalIdx + 3;
+  const filaGastosIdx = filaTotalIdx + 4;
+  const filaSaldoTotIdx = filaTotalIdx + 5;
+
+  matriz[filaTotalIdx][0] = "TOTAL";
+  matriz[filaSaldoAntIdx][0] = "SALDO ANTERIOR";
+  matriz[filaVentaHoyIdx][0] = "VENTA DE HOY";
+  matriz[filaGastosIdx][0] = "GASTOS";
+  matriz[filaSaldoTotIdx][0] = "SALDO TOTAL";
+
+  let colCursor = 2; // Columna C (índice 2)
+  let colStockAnterior = null;
+  let colSaldoAnterior = null;
+
+  registros.forEach(function (reg, dIdx) {
+    if (colCursor + 1 >= 66) return;
+
+    const pedidosDia = Array.isArray(reg.pedidos) ? reg.pedidos : [];
+    const tienePedido = pedidosDia.length > 0;
+
+    // Si hay pedido ese día, inserta columnas NUEVO PEDIDO y Nuevo Stock antes del día (como en la plantilla)
+    if (tienePedido && colStockAnterior !== null) {
+      const colPed = colCursor;
+      const colNuevoStock = colCursor + 1;
+      const letStockPrev = letraColumnaExcel(colStockAnterior);
+      const letPed = letraColumnaExcel(colPed);
+      const letNuevoStock = letraColumnaExcel(colNuevoStock);
+
+      matriz[2][colPed] = "NUEVO PEDIDO";
+      matriz[2][colNuevoStock] = "Nuevo Stock";
+
+      const mapaPedidoProd = {};
+      pedidosDia.forEach(function (ped) {
+        (ped.items || []).forEach(function (it) {
+          if (it.id) mapaPedidoProd[it.id] = (mapaPedidoProd[it.id] || 0) + (Number(it.cantidad) || 0);
+        });
+      });
+
+      PRODUCTOS.forEach(function (prod, pIdx) {
+        const r = filaInicioProd + pIdx;
+        const cantPed = mapaPedidoProd[prod.id] || 0;
+        matriz[r][colPed] = cantPed > 0 ? cantPed : null;
+        matriz[r][colNuevoStock] = { f: letStockPrev + (r + 1) + "+" + letPed + (r + 1) };
+      });
+
+      colStockAnterior = colNuevoStock;
+      colCursor += 2;
+      if (colCursor + 1 >= 66) return;
+    }
+
+    const colStock = colCursor;
+    const colVenta = colCursor + 1;
+    const letStock = letraColumnaExcel(colStock);
+    const letVenta = letraColumnaExcel(colVenta);
+
+    matriz[2][colStock] = convertirFechaIsoAExcelSerial(reg.fecha);
+    matriz[3][colStock] = "Stock";
+    matriz[3][colVenta] = "Venta";
+
+    const mapaVentasProd = {};
     (reg.ventas || []).forEach(function (v) {
       (v.items || []).forEach(function (it) {
-        if (it.id) mapa[it.id] = (mapa[it.id] || 0) + (Number(it.cantidad) || 0);
+        if (it.id) mapaVentasProd[it.id] = (mapaVentasProd[it.id] || 0) + (Number(it.cantidad) || 0);
       });
     });
-    return mapa;
-  });
 
-  registros.forEach(function (reg) {
-    filaEncabezado1.push(reg.fecha, "");
-    filaEncabezado2.push("Stock", "Venta");
-  });
-
-  const filasProductos = PRODUCTOS.map(function (prod) {
-    const fila = [prod.nombre, Number(prod.precio) || 0];
-    registros.forEach(function (reg, dIdx) {
-      const stockDia = reg.inventarioCierre && reg.inventarioCierre[prod.id] !== undefined
+    PRODUCTOS.forEach(function (prod, pIdx) {
+      const r = filaInicioProd + pIdx;
+      const stockCierre = reg.inventarioCierre && reg.inventarioCierre[prod.id] !== undefined
         ? Number(reg.inventarioCierre[prod.id]) || 0
-        : "";
-      const vendidasDia = mapaUnidadesVendidasPorDia[dIdx][prod.id] || 0;
-      fila.push(stockDia, vendidasDia);
+        : 0;
+      const vendidasReg = mapaVentasProd[prod.id] || 0;
+
+      matriz[r][colStock] = stockCierre;
+
+      if (dIdx === 0 || colStockAnterior === null) {
+        matriz[r][colVenta] = vendidasReg;
+      } else {
+        const letPrev = letraColumnaExcel(colStockAnterior);
+        matriz[r][colVenta] = {
+          f: 'IF(' + letStock + (r + 1) + '="","",' + letPrev + (r + 1) + "-" + letStock + (r + 1) + ")"
+        };
+      }
     });
-    return fila;
+
+    // Fila TOTAL con SUMPRODUCT
+    matriz[filaTotalIdx][colStock] = {
+      f: 'IF(COUNT(' + letStock + (filaInicioProd + 1) + ":" + letStock + (filaFinProd + 1) + ')=0,"",SUMPRODUCT($B$' + (filaInicioProd + 1) + ":$B$" + (filaFinProd + 1) + "," + letVenta + (filaInicioProd + 1) + ":" + letVenta + (filaFinProd + 1) + "))"
+    };
+
+    // SALDO ANTERIOR
+    if (dIdx === 0 || colSaldoAnterior === null) {
+      const saldoInicialEstimado = obtenerSaldoGlobal() - registros.reduce(function (acc, itemDia) {
+        const imp = itemDia.impactoSaldo !== undefined
+          ? Number(itemDia.impactoSaldo) || 0
+          : ((Number(itemDia.totalVendido) || 0) - (Number(itemDia.totalGastos) || 0));
+        return acc + imp;
+      }, 0);
+      matriz[filaSaldoAntIdx][colStock] = saldoInicialEstimado;
+    } else {
+      const letSaldoPrev = letraColumnaExcel(colSaldoAnterior);
+      matriz[filaSaldoAntIdx][colStock] = {
+        f: 'IF(' + letSaldoPrev + (filaSaldoTotIdx + 1) + '=0,"",' + letSaldoPrev + (filaSaldoTotIdx + 1) + ")"
+      };
+    }
+
+    // VENTA DE HOY
+    matriz[filaVentaHoyIdx][colStock] = {
+      f: 'IF(' + letStock + (filaTotalIdx + 1) + '=0,"",' + letStock + (filaTotalIdx + 1) + ")"
+    };
+
+    // GASTOS
+    const gastosDia = Number(reg.totalGastos) || 0;
+    matriz[filaGastosIdx][colStock] = gastosDia > 0 ? gastosDia : null;
+
+    // SALDO TOTAL
+    matriz[filaSaldoTotIdx][colStock] = {
+      f: 'IF(' + letStock + (filaTotalIdx + 1) + '="","",' + letStock + (filaSaldoAntIdx + 1) + "+" + letStock + (filaVentaHoyIdx + 1) + "-" + letStock + (filaGastosIdx + 1) + ")"
+    };
+
+    colStockAnterior = colStock;
+    colSaldoAnterior = colStock;
+    colCursor += 2;
   });
-
-  const filaTotalVentas = ["TOTAL VENTAS ($)", ""];
-  const filaGastos = ["GASTOS / PEDIDOS ($)", ""];
-  const filaSaldoDia = ["SALDO FINAL DIARIO ($)", ""];
-
-  registros.forEach(function (reg) {
-    const vendido = Number(reg.totalVendido) || 0;
-    const gastos = Number(reg.totalGastos) || 0;
-    const saldoDia = reg.impactoSaldo !== undefined
-      ? Number(reg.impactoSaldo) || 0
-      : (vendido - gastos);
-
-    filaTotalVentas.push(vendido, "");
-    filaGastos.push(gastos, "");
-    filaSaldoDia.push(saldoDia, "");
-  });
-
-  const matriz = [
-    filaEncabezado1,
-    filaEncabezado2,
-    ...filasProductos,
-    [],
-    filaTotalVentas,
-    filaGastos,
-    filaSaldoDia
-  ];
 
   const ws = XLSX.utils.aoa_to_sheet(matriz);
+
+  // Formato de fecha DD-MM-YYYY en las celdas de fecha de la fila 3
+  for (let c = 0; c < 66; c++) {
+    const val = matriz[2][c];
+    if (typeof val === "number") {
+      const addr = letraColumnaExcel(c) + "3";
+      if (ws[addr]) {
+        ws[addr].z = "dd-mm-yyyy";
+      }
+    }
+  }
+
   const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, "Historial Cigarros");
+  XLSX.utils.book_append_sheet(wb, ws, "Hoja1");
   XLSX.writeFile(wb, "planilla-cigarros-yasna-" + fechaHoyISO() + ".xlsx");
 
   msgTabRespaldo.style.display = "block";

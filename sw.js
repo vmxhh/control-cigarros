@@ -1,4 +1,4 @@
-const CACHE_NAME = "control-cigarros-v1";
+const CACHE_NAME = "control-cigarros-v2";
 const ARCHIVOS_CACHE = [
   "./",
   "./index.html",
@@ -7,7 +7,9 @@ const ARCHIVOS_CACHE = [
   "./css/inicio.css",
   "./js/productos.js",
   "./js/app.js",
-  "./js/panel-inicio.js"
+  "./js/panel-inicio.js",
+  "./icons/icon-192.png",
+  "./icons/icon-512.png"
 ];
 
 self.addEventListener("install", function (e) {
