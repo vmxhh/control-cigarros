@@ -360,32 +360,14 @@ function construirMensajes() {
   const mapaVentas = {};
   todas.forEach(function (v) { mapaVentas[v.fecha] = v.total; });
 
-  // --- Alertas (cosas que pueden no cuadrar) ---
-  if (saldo < 0) {
-    agregar(0, "alerta", "⚠️", "Revisemos el saldo",
-      "Tu saldo está en negativo (" + formatoPesos(saldo) + "). Puede que falte anotar alguna venta o que un gasto o pedido esté mal ingresado.");
-  }
+// --- Avisos programados (miércoles, jueves y viernes) + stock y pedidos ---
+  const ajustesApp = typeof obtenerAjustesApp === "function"
+    ? obtenerAjustesApp()
+    : { umbralStockBajo: STOCK_BAJO, recordarJueves: true, recordarViernes: true };
+  const umbralStock = ajustesApp.umbralStockBajo !== undefined
+    ? Number(ajustesApp.umbralStockBajo)
+    : STOCK_BAJO;
 
-  if (todas.length > 0 && hora >= 20 && !mapaVentas[hoy]) {
-    agregar(0, "alerta", "🕗", "Falta registrar hoy",
-      "Todavía no hay ventas anotadas hoy. Cuando cierres el día, ingrésalas en Registro.");
-  }
-
-  if (todas.length > 0) {
-    const primera = todas[0].fecha;
-    const faltantes = [];
-    for (let i = 1; i <= 6; i++) {
-      const f = sumarDiasISO(hoy, -i);
-      if (f > primera && !mapaVentas[f]) faltantes.push(f);
-    }
-    if (faltantes.length) {
-      const nombres = faltantes.slice(0, 3).reverse().map(formatoFechaCorta).join(", ");
-      agregar(0, "alerta", "🔎", "Días sin ventas anotadas",
-        "No hay ventas registradas en: " + nombres + ". ¿Se pasó anotarlos? Si ese día no abriste, puedes ignorar este aviso.");
-    }
-  }
-
-  // --- Avisos (stock y pedidos) ---
   const hayStock = Object.keys(inv).some(function (id) { return Number(inv[id]) > 0; });
   const vendidosRecientes = new Set();
   registros.forEach(function (r) {
@@ -396,11 +378,100 @@ function construirMensajes() {
     }
   });
 
+  const bajos = hayStock
+    ? PRODUCTOS.filter(function (p) {
+        const s = Number(inv[p.id]) || 0;
+        return s <= umbralStock && (s > 0 || vendidosRecientes.has(p.id));
+      })
+    : [];
+
+  // Conteo de ventas por producto: últimos 7 días vs 7 días anteriores
+  const ventasUltimos7 = {};
+  const ventasAnteriores7 = {};
+  registros.forEach(function (r) {
+    const d = diasEntre(r.fecha, hoy);
+    if (d >= 0 && d <= 6) {
+      (r.ventas || []).forEach(function (v) {
+        (v.items || []).forEach(function (it) {
+          ventasUltimos7[it.nombre] = (ventasUltimos7[it.nombre] || 0) + (Number(it.cantidad) || 0);
+        });
+      });
+    } else if (d >= 7 && d <= 13) {
+      (r.ventas || []).forEach(function (v) {
+        (v.items || []).forEach(function (it) {
+          ventasAnteriores7[it.nombre] = (ventasAnteriores7[it.nombre] || 0) + (Number(it.cantidad) || 0);
+        });
+      });
+    }
+  });
+
+  const nombresAnalizados = new Set(Object.keys(ventasUltimos7).concat(Object.keys(ventasAnteriores7)));
+  const subieronProd = [];
+  const bajaronProd = [];
+  nombresAnalizados.forEach(function (nombre) {
+    const act = ventasUltimos7[nombre] || 0;
+    const ant = ventasAnteriores7[nombre] || 0;
+    if (act > ant && act > 0) subieronProd.push({ nombre: nombre, act: act, ant: ant });
+    if (act < ant) bajaronProd.push({ nombre: nombre, act: act, ant: ant });
+  });
+  subieronProd.sort(function (a, b) { return (b.act - b.ant) - (a.act - a.ant); });
+  bajaronProd.sort(function (a, b) { return (b.ant - b.act) - (a.ant - a.act); });
+
+  const pedidoRegistradoHoy = registros.some(function (r) {
+    return (r.pedidos || []).some(function (p) { return (p.fecha || r.fecha) === hoy; });
+  });
+
+  // Miércoles (diaHoy === 3)
+  if (diaHoy === 3 && ajustesApp.recordarJueves !== false) {
+    agregar(1, "aviso", "🗓️", "Recordatorio para mañana",
+      "Hola Yasna, mañana jueves toca hacer pedido. Aprovecha de revisar qué cajetillas están faltando.");
+  }
+
+  // Jueves (diaHoy === 4)
+  if (diaHoy === 4 && ajustesApp.recordarJueves !== false) {
+    let textoJueves = pedidoRegistradoHoy
+      ? "Ya registraste un pedido hoy, ¡excelente! "
+      : "¿Ya hiciste el pedido de hoy? ";
+
+    const detallesJueves = [];
+    if (bajos.length) {
+      const listaBajos = bajos.slice(0, 4).map(function (p) {
+        const s = Number(inv[p.id]) || 0;
+        return p.nombre + (s === 0 ? " (agotado)" : " (" + s + ")");
+      }).join(", ");
+      detallesJueves.push("tienes stock bajo en " + listaBajos);
+    }
+    if (subieronProd.length) {
+      const listaSub = subieronProd.slice(0, 2).map(function (x) {
+        return x.nombre + " (" + x.act + " un.)";
+      }).join(" y ");
+      detallesJueves.push("subieron las ventas de " + listaSub);
+    }
+    if (bajaronProd.length) {
+      const listaBaj = bajaronProd.slice(0, 2).map(function (x) {
+        return x.nombre + " (" + x.act + " un.)";
+      }).join(" y ");
+      detallesJueves.push("bajaron un poco " + listaBaj);
+    }
+
+    if (detallesJueves.length) {
+      textoJueves += "Para ayudarte a pedir: " + detallesJueves.join("; ") + ".";
+    } else {
+      textoJueves += "Revisa tu stock antes de enviar el pedido para que no falte nada.";
+    }
+
+    agregar(1, "aviso", "🛒", "Día de pedido (jueves)", textoJueves);
+  }
+
+  // Viernes (diaHoy === 5)
+  if (diaHoy === 5 && ajustesApp.recordarViernes !== false) {
+    const textoViernes = pedidoRegistradoHoy
+      ? "¡Qué bien! Ya ingresaste el pedido de hoy y tu stock quedó actualizado."
+      : "¿Lista para ingresar el pedido de hoy? Cuando llegue, anótalo en Nuevo pedido para sumar el stock.";
+    agregar(1, "aviso", "📦", "Llegada de pedido (viernes)", textoViernes);
+  }
+
   if (hayStock) {
-    const bajos = PRODUCTOS.filter(function (p) {
-      const s = Number(inv[p.id]) || 0;
-      return s <= STOCK_BAJO && (s > 0 || vendidosRecientes.has(p.id));
-    });
     if (bajos.length) {
       const partes = bajos.slice(0, 5).map(function (p) {
         const s = Number(inv[p.id]) || 0;
