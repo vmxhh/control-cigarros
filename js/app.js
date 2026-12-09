@@ -569,12 +569,11 @@ function calcularTotalVendidoRegistro() {
   return total;
 }
 
-function actualizarResumenFilaRegistro(productoId) {
-  const fila = listaRegistro.querySelector('.fila[data-id="' + productoId + '"]');
+function actualizarResumenFilaRegistro(fila, productoId) {
   if (!fila) return;
 
   const stockPrevio = Math.max(0, Number(stockBaseRegistro[productoId]) || 0);
-  const vendidas = obtenerUnidadesVendidasProducto(producto.id);
+  const vendidas = obtenerUnidadesVendidasProducto(productoId);
   const ayerElem = fila.querySelector(".dato-ayer");
   const vendidasElem = fila.querySelector(".dato-vendidas");
 
@@ -593,18 +592,21 @@ function actualizarTotalRegistroUI() {
   PRODUCTOS.forEach(function (p) {
     totalUnidadesVendidas += obtenerUnidadesVendidasProducto(p.id);
   });
-  totalVendidoElem.textContent = formatoPesos(total);
-  resumenRegistroElem.textContent = "Vendidas hoy: " + totalUnidadesVendidas + " un.";
+
+  const elTotal = document.getElementById("total-vendido");
+  const elResumen = document.getElementById("resumen-registro");
+  if (elTotal) elTotal.textContent = formatoPesos(total);
+  if (elResumen) elResumen.textContent = "Vendidas hoy: " + totalUnidadesVendidas + " un.";
 }
 
-function fijarStockHoyRegistro(productoId, inputElem, nuevoValor) {
-  const texto = String(nuevoValor ?? "").trim();
+function fijarStockHoyRegistro(fila, productoId, inputElem, nuevoValor) {
+  const texto = nuevoValor === null || nuevoValor === undefined ? "" : String(nuevoValor).trim();
   if (texto === "") {
     stockContadoHoy[productoId] = null;
     const stockPrevio = Math.max(0, Number(stockBaseRegistro[productoId]) || 0);
     inputElem.value = "";
     inputElem.placeholder = String(stockPrevio);
-    actualizarResumenFilaRegistro(productoId);
+    actualizarResumenFilaRegistro(fila, productoId);
     actualizarTotalRegistroUI();
     return;
   }
@@ -612,7 +614,7 @@ function fijarStockHoyRegistro(productoId, inputElem, nuevoValor) {
   const limpio = Math.max(0, Math.floor(Number(texto) || 0));
   stockContadoHoy[productoId] = limpio;
   inputElem.value = String(limpio);
-  actualizarResumenFilaRegistro(productoId);
+  actualizarResumenFilaRegistro(fila, productoId);
   actualizarTotalRegistroUI();
 }
 
@@ -651,16 +653,16 @@ function renderizarListaRegistro() {
 
     btnMas.addEventListener("click", function () {
       const actual = obtenerStockHoyEfectivo(productoId);
-      fijarStockHoyRegistro(productoId, inputCantidad, actual + 1);
+      fijarStockHoyRegistro(fila, productoId, inputCantidad, actual + 1);
     });
 
     btnMenos.addEventListener("click", function () {
       const actual = obtenerStockHoyEfectivo(productoId);
-      fijarStockHoyRegistro(productoId, inputCantidad, Math.max(0, actual - 1));
+      fijarStockHoyRegistro(fila, productoId, inputCantidad, Math.max(0, actual - 1));
     });
 
     inputCantidad.addEventListener("input", function () {
-      fijarStockHoyRegistro(productoId, inputCantidad, inputCantidad.value);
+      fijarStockHoyRegistro(fila, productoId, inputCantidad, inputCantidad.value);
     });
   });
 }
