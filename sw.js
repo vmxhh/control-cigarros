@@ -1,4 +1,4 @@
-const CACHE_NAME = "control-cigarros-v2";
+const CACHE_NAME = "control-cigarros-v3";
 const ARCHIVOS_CACHE = [
   "./",
   "./index.html",
@@ -9,7 +9,8 @@ const ARCHIVOS_CACHE = [
   "./js/app.js",
   "./js/panel-inicio.js",
   "./icons/icon-192.png",
-  "./icons/icon-512.png"
+  "./icons/icon-512.png",
+  "./js/firebase-sync.js"
 ];
 
 self.addEventListener("install", function (e) {
