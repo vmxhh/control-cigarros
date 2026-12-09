@@ -1,11 +1,11 @@
 /* ===== Paleta acogedora: blanco, lilas, morados y degradados suaves ===== */
 :root {
   --color-principal: #7c3aed;
-  --color-principal-oscuro: #6d28d9;
+  --color-principal-oscuro: #6325c8;
   --color-lila-claro: #f5f3ff;
-  --color-lila-borde: #e9d5ff;
+  --color-lila-borde: #d4b5f6;
   --color-degradado-saldo: linear-gradient(135deg, #6d28d9 0%, #8b5cf6 58%, #a78bfa 100%);
-  --color-degradado-fondo: linear-gradient(180deg, #faf8ff 0%, #ffffff 42%, #f8f5ff 100%);
+  --color-degradado-fondo: linear-gradient(180deg, #f8f5ff 0%, #f8f5ff 42%, #f8f5ff 100%);
   --color-azul: #2563eb;
   --color-azul-oscuro: #1d4ed8;
   --color-rojo: #e11d48;
@@ -14,11 +14,12 @@
   --color-verde-vivo: #16a34a;
   --color-tarjeta: #ffffff;
   --color-texto: #1e1b4b;
-  --color-texto-suave: #6b6488;
+  --color-texto-suave: #686190;
   --color-borde: #ede9fe;
   --sombra-suave: 0 8px 24px rgba(109, 40, 217, 0.08);
   --sombra-tarjeta-saldo: 0 12px 28px rgba(109, 40, 217, 0.22);
   --alto-barra: 66px;
+  --nombre-yasna:#000000;
 }
 
 * {
@@ -82,31 +83,31 @@ html, body {
 
 .saludo-inicio {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
 }
 
 .saludo-suave {
-  font-size: 1.05rem;
-  color: #ffffff;
+  font-size: 1rem;       /* Cambia este valor para hacer más grande/chico "Buenos días" */
+  color: var(--color-principal);
   font-weight: 600;
-  line-height: 1.15;
+  line-height: 1.2;
 }
 
 .nombre-yasna {
-  font-size: 2.35rem;
+  font-size: 2.5rem;     /* Cambia este valor para hacer más grande/chico "Yasna" */
+  color: var(--nombre-yasna);
   font-weight: 900;
-  color: #ffffff;
   letter-spacing: -0.03em;
   line-height: 1.05;
   margin-top: 2px;
 }
 
 .btn-hamburguesa {
-  background: rgba(255, 255, 255, 0.18);
-  color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: var(--color-tarjeta);
+  color: var(--color-principal);
+  border: 1px solid var(--color-lila-borde);
   border-radius: 14px;
   width: 44px;
   height: 44px;
@@ -114,6 +115,9 @@ html, body {
   align-items: center;
   justify-content: center;
   cursor: pointer;
+  box-shadow: var(--sombra-suave);
+  flex-shrink: 0;
+  margin-top: 2px;
 }
 
 .encabezado-con-accion {

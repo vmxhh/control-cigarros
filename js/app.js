@@ -1110,10 +1110,25 @@ btnEliminarSeleccionados.addEventListener("click", function () {
   if (!confirm("¿Eliminar los días seleccionados del historial?")) return;
 
   const registros = obtenerRegistrosDias();
-  const restantes = registros.filter(function (r) {
-    return !idsSeleccionados.has(r.id);
+  let ajusteSaldo = 0;
+  const restantes = [];
+
+  registros.forEach(function (r) {
+    if (idsSeleccionados.has(r.id)) {
+      const impactoDia = r.impactoSaldo !== undefined
+        ? Number(r.impactoSaldo) || 0
+        : ((Number(r.totalVendido) || 0) - (Number(r.totalGastos) || 0));
+      ajusteSaldo += impactoDia;
+    } else {
+      restantes.push(r);
+    }
   });
+
   guardarRegistrosDias(restantes);
+  guardarSaldoGlobal(obtenerSaldoGlobal() - ajusteSaldo);
+  cargarSaldoGlobal();
+  renderizarConsejosYasna();
+
   idsSeleccionados.clear();
   modoSeleccionBorrar = false;
   btnModoBorrarDias.classList.remove("activo");

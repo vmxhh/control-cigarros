@@ -20,38 +20,25 @@ let mensajesActuales = [];
 let puntosGrafico = [];
 let firmaPanel = "";
 
-// ===== Saludo grande =====
-// Quita el nombre si ya estaba escrito en el HTML, para que no salga repetido
-function quitarNombreDuplicado(elem) {
-  const raiz = elem.parentElement;
-  if (!raiz) return;
-  const caminante = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT);
-  const nodos = [];
-  while (caminante.nextNode()) {
-    nodos.push(caminante.currentNode);
-  }
-  nodos.forEach(function (nodo) {
-    if (elem.contains(nodo)) return;
-    if (nodo.textContent.indexOf(NOMBRE_USUARIA) !== -1) {
-      nodo.textContent = nodo.textContent.split(NOMBRE_USUARIA).join("");
-    }
-  });
-}
-
 function renderSaludo() {
-  const elem = document.getElementById("saludo-tiempo");
-  if (!elem) return;
+  const saludoElem = document.getElementById("saludo-tiempo");
+  const nombreElem = document.getElementById("nombre-yasna");
+  if (!saludoElem && !nombreElem) return;
+
   const hora = new Date().getHours();
-  let saludo = "Buenas noches,";
+  let saludo = "Buenas noches";
   if (hora < 12) {
-    saludo = "Buenos días,";
+    saludo = "Buenos días";
   } else if (hora < 20) {
-    saludo = "Buenas tardes,";
+    saludo = "Buenas tardes";
   }
-  quitarNombreDuplicado(elem);
-  elem.innerHTML =
-    '<span class="saludo-linea">' + saludo + "</span>" +
-    '<span class="nombre-saludo">' + escaparTexto(NOMBRE_USUARIA) + "</span>";
+
+  if (saludoElem) {
+    saludoElem.textContent = saludo;
+  }
+  if (nombreElem) {
+    nombreElem.textContent = NOMBRE_USUARIA;
+  }
 }
 
 // ===== Utilidades de fechas y números =====
@@ -599,10 +586,11 @@ function asegurarBloquesInicio() {
 
 // ===== Se llama desde app.js cada vez que cambia algo en Inicio =====
 function actualizarPanelInicio() {
+  renderSaludo();
   if (!asegurarBloquesInicio()) return;
   const mensajes = construirMensajes();
   const firma = JSON.stringify([mensajes, obtenerVentasDiarias(), rangoGrafico, fechaHoyISO()]);
-  if (firma === firmaPanel) return; // nada cambió, no se redibuja
+  if (firma === firmaPanel) return;
   firmaPanel = firma;
   mensajesActuales = mensajes;
   renderMensaje();
