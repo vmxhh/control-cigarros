@@ -1,15 +1,13 @@
 (function () {
-  // Reemplaza estos valores por los de tu proyecto en Firebase Console
-const firebaseConfig = {
-  apiKey: "AIzaSyAN3ypW_JszpCENgfTTk96rm_6tuJpuKyA",
-  authDomain: "control-cigarros-yasna.firebaseapp.com",
-  databaseURL: "https://control-cigarros-yasna-default-rtdb.firebaseio.com",
-  projectId: "control-cigarros-yasna",
-  storageBucket: "control-cigarros-yasna.firebasestorage.app",
-  messagingSenderId: "230870987033",
-  appId: "1:230870987033:web:549a89c2ce8f34cf325588",
-  measurementId: "G-4E6N3X4GNC"
-};
+  const firebaseConfig = {
+    apiKey: "AIzaSyBUcxxEwZMiaUFYXXqjds5Lvo5rpb4glcM",
+    authDomain: "control-cigarros-limpio.firebaseapp.com",
+    databaseURL: "https://control-cigarros-limpio-default-rtdb.firebaseio.com",
+    projectId: "control-cigarros-limpio",
+    storageBucket: "control-cigarros-limpio.firebasestorage.app",
+    messagingSenderId: "830034831665",
+    appId: "1:830034831665:web:e31f892e91bd57c1836810"
+  };
 
   const RUTA_DATOS = "control_cigarros/yasna";
 
@@ -168,7 +166,19 @@ const firebaseConfig = {
     if (val) {
       aplicarEstadoRemoto(val);
     } else {
-      subirEstadoSiCorresponde();
+      // Si la base nueva está vacía, limpia cualquier resto antiguo local en vez de subirlo
+      aplicandoRemoto = true;
+      try {
+        localStorage.removeItem("saldoGlobal");
+        localStorage.removeItem("inventario");
+        localStorage.removeItem("registrosDias");
+        if (typeof cargarSaldoGlobal === "function") cargarSaldoGlobal();
+        if (typeof mostrarInventario === "function") mostrarInventario();
+        if (typeof renderizarHistorial === "function") renderizarHistorial();
+        if (typeof actualizarPanelInicio === "function") actualizarPanelInicio();
+      } finally {
+        aplicandoRemoto = false;
+      }
     }
   });
 })();
