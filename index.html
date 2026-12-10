@@ -66,15 +66,15 @@
               </div>
               <span class="saldo" id="saldo-actual">$0</span>
             </div>
-
+            
             <div class="botones-principales">
-              <button type="button" id="btn-abrir-pedido" class="btn-grande btn-azul">
+              <button type="button" id="btn-abrir-ingreso" class="btn-grande btn-verde">
                 <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
-                  <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
-                  <line x1="12" y1="22.08" x2="12" y2="12"></line>
+                  <circle cx="12" cy="12" r="9"></circle>
+                  <line x1="12" y1="8" x2="12" y2="16"></line>
+                  <line x1="8" y1="12" x2="16" y2="12"></line>
                 </svg>
-                <span>Nuevo pedido</span>
+                <span>Ingreso</span>
               </button>
               <button type="button" id="btn-abrir-gasto" class="btn-grande btn-rojo">
                 <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -82,6 +82,14 @@
                   <line x1="8" y1="12" x2="16" y2="12"></line>
                 </svg>
                 <span>Gasto</span>
+              </button>
+              <button type="button" id="btn-abrir-pedido" class="btn-grande btn-azul btn-ancho-completo">
+                <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+                  <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+                  <line x1="12" y1="22.08" x2="12" y2="12"></line>
+                </svg>
+                <span>Nuevo pedido</span>
               </button>
             </div>
 
@@ -129,6 +137,26 @@
 
               <button type="button" id="btn-guardar-gasto" class="btn-guardar btn-rojo">Guardar gasto</button>
               <p id="msg-gasto" class="mensaje-guardado" style="display:none;"></p>
+            </div>
+
+            <!-- Panel Nuevo Ingreso -->
+            <div class="panel-modal" id="panel-ingreso" style="display:none;">
+              <div class="panel-cabecera">
+                <h2>Registrar ingreso</h2>
+                <button type="button" id="btn-cerrar-ingreso" class="btn-cerrar" aria-label="Cerrar">✕</button>
+              </div>
+
+              <label class="etiqueta-campo" for="input-ingreso-nombre">Detalle / motivo</label>
+              <input type="text" id="input-ingreso-nombre" class="campo-input campo-block" placeholder="Ej: Saldo inicial al 30/11, aporte mamá...">
+
+              <label class="etiqueta-campo" for="input-ingreso-valor">Monto</label>
+              <input type="number" id="input-ingreso-valor" class="campo-input campo-block" min="1" placeholder="$ Monto">
+
+              <label class="etiqueta-campo" for="fecha-ingreso">Fecha</label>
+              <input type="date" id="fecha-ingreso" class="campo-input campo-block">
+
+              <button type="button" id="btn-guardar-ingreso" class="btn-guardar btn-verde">Guardar ingreso</button>
+              <p id="msg-ingreso" class="mensaje-guardado" style="display:none;"></p>
             </div>
 
             <!-- Aquí se inserta automáticamente el panel unificado de mensajes y el gráfico -->

@@ -208,6 +208,8 @@ function buscarOCrearDia(registros, fechaISO) {
       ventas: [],
       gastos: [],
       pedidos: [],
+      ingresos: [],
+      totalIngresos: 0,
       totalGastos: 0,
       impactoSaldo: 0,
       inventarioCierre: obtenerInventarioGuardado()
@@ -220,16 +222,21 @@ function buscarOCrearDia(registros, fechaISO) {
   if (!Array.isArray(dia.ventas)) dia.ventas = [];
   if (!Array.isArray(dia.gastos)) dia.gastos = [];
   if (!Array.isArray(dia.pedidos)) dia.pedidos = [];
+  if (!Array.isArray(dia.ingresos)) dia.ingresos = [];
   return dia;
 }
 
 function recalcularTotalesDia(dia) {
   const vendido = Number(dia.totalVendido) || 0;
+  const totalIngresos = (Array.isArray(dia.ingresos) ? dia.ingresos : []).reduce(function (acc, ing) {
+    return acc + (Number(ing.monto) || 0);
+  }, 0);
   const totalGastos = (Array.isArray(dia.gastos) ? dia.gastos : []).reduce(function (acc, g) {
     return acc + (Number(g.monto) || 0);
   }, 0);
+  dia.totalIngresos = totalIngresos;
   dia.totalGastos = totalGastos;
-  dia.impactoSaldo = vendido - totalGastos;
+  dia.impactoSaldo = vendido + totalIngresos - totalGastos;
 }
 
 // ===== Inicio: Saldo con ojo, Pedido, Gasto y Stock desplegable =====
@@ -382,6 +389,7 @@ function renderizarItemsPedido() {
 
 btnAbrirPedido.addEventListener("click", function () {
   panelGasto.style.display = "none";
+  panelIngreso.style.display = "none";
   if (panelPedido.style.display === "block") {
     panelPedido.style.display = "none";
     return;
@@ -482,6 +490,7 @@ btnGuardarPedido.addEventListener("click", function () {
 
 btnAbrirGasto.addEventListener("click", function () {
   panelPedido.style.display = "none";
+  panelIngreso.style.display = "none";
   if (panelGasto.style.display === "block") {
     panelGasto.style.display = "none";
     return;
@@ -531,6 +540,69 @@ btnGuardarGasto.addEventListener("click", function () {
   setTimeout(function () {
     panelGasto.style.display = "none";
     msgGasto.style.display = "none";
+  }, 1000);
+});
+
+const panelIngreso = document.getElementById("panel-ingreso");
+const btnAbrirIngreso = document.getElementById("btn-abrir-ingreso");
+const btnCerrarIngreso = document.getElementById("btn-cerrar-ingreso");
+const inputIngresoNombre = document.getElementById("input-ingreso-nombre");
+const inputIngresoValor = document.getElementById("input-ingreso-valor");
+const fechaIngresoInput = document.getElementById("fecha-ingreso");
+const btnGuardarIngreso = document.getElementById("btn-guardar-ingreso");
+const msgIngreso = document.getElementById("msg-ingreso");
+
+btnAbrirIngreso.addEventListener("click", function () {
+  panelGasto.style.display = "none";
+  panelPedido.style.display = "none";
+  if (panelIngreso.style.display === "block") {
+    panelIngreso.style.display = "none";
+    return;
+  }
+  inputIngresoNombre.value = "";
+  inputIngresoValor.value = "";
+  fechaIngresoInput.value = fechaHoyISO();
+  msgIngreso.style.display = "none";
+  panelIngreso.style.display = "block";
+});
+
+btnCerrarIngreso.addEventListener("click", function () {
+  panelIngreso.style.display = "none";
+});
+
+btnGuardarIngreso.addEventListener("click", function () {
+  const nombre = (inputIngresoNombre.value || "").trim() || "Ingreso";
+  const monto = Math.floor(Number(inputIngresoValor.value) || 0);
+  const fechaElegida = fechaIngresoInput.value || fechaHoyISO();
+
+  if (monto <= 0) {
+    msgIngreso.style.display = "block";
+    msgIngreso.textContent = "Ingresa un monto mayor a $0.";
+    return;
+  }
+
+  const registros = obtenerRegistrosDias();
+  const dia = buscarOCrearDia(registros, fechaElegida);
+  dia.ingresos.unshift({
+    id: "ing-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
+    detalle: nombre,
+    monto: monto
+  });
+  recalcularTotalesDia(dia);
+  guardarRegistrosDias(registros);
+
+  guardarSaldoGlobal(obtenerSaldoGlobal() + monto);
+  cargarSaldoGlobal();
+
+  msgIngreso.style.display = "block";
+  msgIngreso.textContent = "Ingreso registrado.";
+
+  inputIngresoNombre.value = "";
+  inputIngresoValor.value = "";
+
+  setTimeout(function () {
+    panelIngreso.style.display = "none";
+    msgIngreso.style.display = "none";
   }, 1000);
 });
 
@@ -1353,7 +1425,15 @@ function abrirModalEdicion(tipo, dia, indice) {
     itemsPedidoEdicion = (pedidoObj.items || []).map(function (it) {
       return { id: it.id, nombre: it.nombre, cantidad: Number(it.cantidad) || 0 };
     });
-    renderizarItemsEdicionPedido();
+    renderizarItemsEdicionPedido();  
+  } else if (tipo === "ingreso") {
+    const ingresosArr = dia.ingresos || [];
+    const ingObj = ingresosArr[indice] || { detalle: "Ingreso", monto: 0 };
+    tituloModalEdicion.textContent = "Editar ingreso";
+    grupoEditNombreGasto.style.display = "block";
+    editGastoNombre.value = ingObj.detalle || "";
+    etiquetaEditMonto.textContent = "Monto del ingreso ($)";
+    editDiaMonto.value = Number(ingObj.monto) || 0;
   }
 
   appContenedor.classList.add("enfocando-modal");
@@ -1459,6 +1539,18 @@ btnGuardarEdicionDia.addEventListener("click", function () {
         diaDestino.pedidos.unshift(pedidoObj);
       }
     }
+  } else if (contextoEdicion.tipo === "ingreso") {
+    if (!Array.isArray(diaOrigen.ingresos)) diaOrigen.ingresos = [];
+    const objetivo = diaOrigen.ingresos[contextoEdicion.indice];
+    if (objetivo) {
+      objetivo.detalle = (editGastoNombre.value || "").trim() || "Ingreso";
+      objetivo.monto = nuevoMonto;
+      if (cambioDeDia) {
+        diaOrigen.ingresos = diaOrigen.ingresos.filter(function (g) { return g !== objetivo; });
+        if (!Array.isArray(diaDestino.ingresos)) diaDestino.ingresos = [];
+        diaDestino.ingresos.unshift(objetivo);
+      }
+    }
   }
 
   recalcularTotalesDia(diaOrigen);
@@ -1467,7 +1559,8 @@ btnGuardarEdicionDia.addEventListener("click", function () {
   const registrosLimpios = registros.filter(function (d) {
     return (Number(d.totalVendido) || 0) > 0 ||
       (Array.isArray(d.gastos) && d.gastos.length > 0) ||
-      (Array.isArray(d.pedidos) && d.pedidos.length > 0);
+      (Array.isArray(d.pedidos) && d.pedidos.length > 0) ||
+      (Array.isArray(d.ingresos) && d.ingresos.length > 0);
   });
 
   const deltaOrigen = (Number(diaOrigen.impactoSaldo) || 0) - impactoOrigenAntes;
@@ -1598,6 +1691,21 @@ function renderizarHistorial() {
             "</div>";
         }
 
+        const ingresos = Array.isArray(reg.ingresos) ? reg.ingresos : [];
+        const bloqueIngresoHtml = ingresos.map(function (ing, i) {
+          const keyIng = idReg + ":ingreso:" + i;
+          const mostrarBtnIng = recuadroEditActivoKey === keyIng;
+          return '<div class="caja-mov-color caja-mov-ingreso" data-mov-key="' + escaparTexto(keyIng) + '" data-tipo="ingreso" data-dia-id="' + escaparTexto(idReg) + '" data-idx="' + i + '">' +
+            '<div class="fila-mov-principal">' +
+              '<span class="titulo-mov-color">' + escaparTexto(ing.detalle || "Ingreso") + "</span>" +
+              '<span class="monto-mov-color">+' + formatoPesos(Number(ing.monto) || 0) + "</span>" +
+            "</div>" +
+            (mostrarBtnIng
+              ? '<div class="barra-editar-mov"><button type="button" class="btn-editar-mov" data-tipo="ingreso" data-dia-id="' + escaparTexto(idReg) + '" data-idx="' + i + '">✏️ Editar ingreso</button></div>'
+              : "") +
+          "</div>";
+        }).join("");
+
         const stockCierreObj = reg.inventarioCierre && typeof reg.inventarioCierre === "object"
           ? reg.inventarioCierre
           : null;
@@ -1648,6 +1756,7 @@ function renderizarHistorial() {
             bloqueAzulHtml +
             bloqueRojoHtml +
             bloqueVerdeHtml +
+            bloqueIngresoHtml +
             bloqueMoradoHtml +
           "</div>" +
           "</article>";

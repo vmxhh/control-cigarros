@@ -249,6 +249,26 @@ html, body {
   box-shadow: 0 8px 18px rgba(225, 29, 72, 0.22);
 }
 
+.btn-verde {
+  background: linear-gradient(135deg, #15803d 0%, #16a34a 100%);
+  box-shadow: 0 8px 18px rgba(22, 163, 74, 0.22);
+}
+
+.btn-ancho-completo {
+  grid-column: 1 / -1;
+}
+
+.btn-guardar.btn-verde {
+  background: linear-gradient(135deg, #15803d 0%, #16a34a 100%);
+  box-shadow: 0 8px 18px rgba(22, 163, 74, 0.22);
+}
+
+.caja-mov-ingreso {
+  background: linear-gradient(135deg, rgba(209, 250, 229, 0.92) 0%, rgba(236, 253, 245, 0.96) 100%);
+  border: 1px solid #a7f3d0;
+  color: #065f46;
+}
+
 /* ===== Botón desplegable de Stock en Inicio ===== */
 .bloque-stock-desplegable {
   margin-top: 4px;
