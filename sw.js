@@ -1,4 +1,4 @@
-const CACHE_NAME = "control-cigarros-v6";
+const CACHE_NAME = "control-cigarros-v7";
 const ARCHIVOS_CACHE = [
   "./",
   "./index.html",

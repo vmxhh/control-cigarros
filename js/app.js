@@ -1328,17 +1328,18 @@ btnModoBorrarDias.addEventListener("click", function () {
 
 btnEliminarSeleccionados.addEventListener("click", function () {
   if (!idsSeleccionados.size) return;
-  if (!confirm("¿Eliminar los días seleccionados del historial?")) return;
+  if (!confirm("¿Eliminar los días seleccionados del historial? También se revertirá el stock al último día restante.")) return;
 
   const registros = obtenerRegistrosDias();
   let ajusteSaldo = 0;
   const restantes = [];
 
   registros.forEach(function (r) {
-    if (idsSeleccionados.has(r.id)) {
+    const idR = r.id || r.fecha;
+    if (idsSeleccionados.has(idR)) {
       const impactoDia = r.impactoSaldo !== undefined
         ? Number(r.impactoSaldo) || 0
-        : ((Number(r.totalVendido) || 0) - (Number(r.totalGastos) || 0));
+        : ((Number(r.totalVendido) || 0) + (Number(r.totalIngresos) || 0) - (Number(r.totalGastos) || 0));
       ajusteSaldo += impactoDia;
     } else {
       restantes.push(r);
@@ -1347,7 +1348,26 @@ btnEliminarSeleccionados.addEventListener("click", function () {
 
   guardarRegistrosDias(restantes);
   guardarSaldoGlobal(obtenerSaldoGlobal() - ajusteSaldo);
+
+  // Revertir inventario al cierre del día más reciente que quede en el historial
+  const ordenadosRestantes = restantes.slice().sort(function (a, b) {
+    return String(a.fecha).localeCompare(String(b.fecha));
+  });
+  const invRevertido = {};
+  PRODUCTOS.forEach(function (p) { invRevertido[p.id] = 0; });
+
+  if (ordenadosRestantes.length > 0) {
+    const ultimoDia = ordenadosRestantes[ordenadosRestantes.length - 1];
+    if (ultimoDia.inventarioCierre && typeof ultimoDia.inventarioCierre === "object") {
+      PRODUCTOS.forEach(function (p) {
+        invRevertido[p.id] = Math.max(0, Number(ultimoDia.inventarioCierre[p.id]) || 0);
+      });
+    }
+  }
+  localStorage.setItem("inventario", JSON.stringify(invRevertido));
+
   cargarSaldoGlobal();
+  mostrarInventario();
 
   idsSeleccionados.clear();
   modoSeleccionBorrar = false;
@@ -1356,6 +1376,15 @@ btnEliminarSeleccionados.addEventListener("click", function () {
   actualizarBarraSeleccion();
   renderizarHistorial();
 });
+
+function recalcularMontoStockModal() {
+  if (!contextoEdicion || contextoEdicion.tipo !== "stock") return;
+  const totalCalc = itemsPedidoEdicion.reduce(function (acc, it) {
+    const vend = Math.max(0, (Number(it.stockPrevio) || 0) - (Number(it.cantidad) || 0));
+    return acc + vend * (Number(it.precio) || 0);
+  }, 0);
+  editDiaMonto.value = totalCalc;
+}
 
 function renderizarItemsEdicionPedido() {
   if (!itemsPedidoEdicion.length) {
@@ -1379,19 +1408,22 @@ function renderizarItemsEdicionPedido() {
     const btnMas = fila.querySelector(".mas-ed");
     const btnMenos = fila.querySelector(".menos-ed");
 
-    btnMas.addEventListener("click", function () {
+        btnMas.addEventListener("click", function () {
       itemsPedidoEdicion[idx].cantidad = (Number(itemsPedidoEdicion[idx].cantidad) || 0) + 1;
+      recalcularMontoStockModal();
       renderizarItemsEdicionPedido();
     });
 
     btnMenos.addEventListener("click", function () {
       itemsPedidoEdicion[idx].cantidad = Math.max(0, (Number(itemsPedidoEdicion[idx].cantidad) || 0) - 1);
+      recalcularMontoStockModal();
       renderizarItemsEdicionPedido();
     });
 
     input.addEventListener("input", function () {
       itemsPedidoEdicion[idx].cantidad = Math.max(0, Math.floor(Number(input.value) || 0));
       input.value = itemsPedidoEdicion[idx].cantidad;
+      recalcularMontoStockModal();
     });
   });
 }
@@ -1434,6 +1466,40 @@ function abrirModalEdicion(tipo, dia, indice) {
     editGastoNombre.value = ingObj.detalle || "";
     etiquetaEditMonto.textContent = "Monto del ingreso ($)";
     editDiaMonto.value = Number(ingObj.monto) || 0;
+  } else if (tipo === "stock") {
+    tituloModalEdicion.textContent = "Editar stock de cierre del día";
+    etiquetaEditMonto.textContent = "Total vendido calculado ($)";
+    const stockCierreActual = dia.inventarioCierre && typeof dia.inventarioCierre === "object"
+      ? dia.inventarioCierre
+      : obtenerInventarioGuardado();
+
+    // Busca el stock de cierre del día anterior para calcular vendidas
+    const ordenados = obtenerRegistrosDias().slice().sort(function (a, b) {
+      return String(a.fecha).localeCompare(String(b.fecha));
+    });
+    const idxDia = ordenados.findIndex(function (r) { return (r.id || r.fecha) === (dia.id || dia.fecha); });
+    const diaPrev = idxDia > 0 ? ordenados[idxDia - 1] : null;
+    const stockPrev = diaPrev && diaPrev.inventarioCierre ? diaPrev.inventarioCierre : stockCierreActual;
+
+    grupoEditProductosPedido.style.display = "block";
+    itemsPedidoEdicion = PRODUCTOS.map(function (p) {
+      const cierreVal = Math.max(0, Number(stockCierreActual[p.id]) || 0);
+      const prevVal = Math.max(0, Number(stockPrev[p.id]) || cierreVal);
+      return {
+        id: p.id,
+        nombre: p.nombre + " (Ayer: " + prevVal + ")",
+        cantidad: cierreVal,
+        stockPrevio: prevVal,
+        precio: Number(p.precio) || 0
+      };
+    });
+
+    const totalCalc = itemsPedidoEdicion.reduce(function (acc, it) {
+      const vend = Math.max(0, (Number(it.stockPrevio) || 0) - (Number(it.cantidad) || 0));
+      return acc + vend * (Number(it.precio) || 0);
+    }, 0);
+    editDiaMonto.value = totalCalc;
+    renderizarItemsEdicionPedido();
   }
 
   appContenedor.classList.add("enfocando-modal");
@@ -1550,6 +1616,43 @@ btnGuardarEdicionDia.addEventListener("click", function () {
         if (!Array.isArray(diaDestino.ingresos)) diaDestino.ingresos = [];
         diaDestino.ingresos.unshift(objetivo);
       }
+    }
+  } else if (contextoEdicion.tipo === "stock") {
+    const nuevoCierre = Object.assign({}, diaOrigen.inventarioCierre || {});
+    const detalleVendidosEdit = [];
+    let sumaVentasEdit = 0;
+
+    itemsPedidoEdicion.forEach(function (it) {
+      const cierreNuevo = Math.max(0, Math.floor(Number(it.cantidad) || 0));
+      const prevVal = Math.max(0, Number(it.stockPrevio) || 0);
+      nuevoCierre[it.id] = cierreNuevo;
+
+      const vend = Math.max(0, prevVal - cierreNuevo);
+      const precioProd = Number(it.precio) || 0;
+      if (vend > 0) {
+        sumaVentasEdit += vend * precioProd;
+        detalleVendidosEdit.push({
+          id: it.id,
+          nombre: it.nombre.split(" (Ayer:")[0],
+          cantidad: vend,
+          subtotal: vend * precioProd
+        });
+      }
+    });
+
+    diaOrigen.inventarioCierre = nuevoCierre;
+    diaOrigen.totalVendido = sumaVentasEdit;
+    diaOrigen.ventas = sumaVentasEdit > 0
+      ? [{ id: "venta-edit-" + Date.now(), monto: sumaVentasEdit, items: detalleVendidosEdit }]
+      : [];
+
+    // Si este día es el último en orden cronológico, actualiza también el inventario vigente
+    const ordenadosTrasGuardar = registros.slice().sort(function (a, b) {
+      return String(a.fecha).localeCompare(String(b.fecha));
+    });
+    const ultimo = ordenadosTrasGuardar[ordenadosTrasGuardar.length - 1];
+    if (ultimo && (ultimo.id || ultimo.fecha) === (diaOrigen.id || diaOrigen.fecha)) {
+      localStorage.setItem("inventario", JSON.stringify(nuevoCierre));
     }
   }
 
@@ -1731,7 +1834,8 @@ function renderizarHistorial() {
                 '<span class="monto-mov-color">' + totalCajetillasDia + " un.</span>" +
               "</div>" +
               (expandidoStock
-                ? '<ul class="lista-stock-cierre-dia">' + detalleLineasStock + "</ul>"
+                ? '<ul class="lista-stock-cierre-dia">' + detalleLineasStock + "</ul>" +
+                  '<div class="barra-editar-mov"><button type="button" class="btn-editar-mov" data-tipo="stock" data-dia-id="' + escaparTexto(idReg) + '" data-idx="0">✏️ Editar stock</button></div>'
                 : "") +
             "</div>";
         }
